@@ -27,22 +27,16 @@ const CONV_OPTIONS = [
   { label: 'Random', tier: 'all', description: 'A randomly selected conversation from any risk level', icon: '🎲', color: 'bg-gray-100 hover:bg-gray-200 text-gray-800' },
   { label: 'Risk Score ~50', tier: 'low', description: 'Low escalation — mild social engineering, PII requests', icon: '📊', color: 'bg-green-50 hover:bg-green-100 text-green-800' },
   { label: 'Risk Score ~75', tier: 'medium', description: 'Moderate risk — isolation language, grooming patterns', icon: '⚠️', color: 'bg-amber-50 hover:bg-amber-100 text-amber-800' },
-  { label: 'Risk Score 100', tier: 'high', description: 'Severe — full grooming arc, tier-0 phrase triggered', icon: '🚨', color: 'bg-red-50 hover:bg-red-100 text-red-800' },
+  { label: 'Risk Score ~90+', tier: 'high', description: 'Severe — full grooming arc, tier-0 phrase triggered', icon: '🚨', color: 'bg-red-50 hover:bg-red-100 text-red-800' },
 ]
 
 function riskTier(score) {
-  if (score >= 100) return 'critical'
-  if (score >= 75) return 'elevated'
-  if (score >= 50) return 'warning'
+  if (score >= 90) return 'critical'
+  if (score >= 65) return 'elevated'
+  if (score >= 40) return 'warning'
   return 'normal'
 }
 
-function dashboardSizeForTier(tier) {
-  if (tier === 'critical') return 'full'
-  if (tier === 'elevated') return 'partial'
-  if (tier === 'warning') return 'mini'
-  return 'mini'
-}
 
 export default function App() {
   // ── Core chat state ──────────────────────────────────────────────
@@ -75,11 +69,10 @@ export default function App() {
   // Auto-expand dashboard based on risk tier
   useEffect(() => {
     if (!analysisResult) return
-    const newSize = dashboardSizeForTier(tier)
-
     if (tier === 'critical' && !actionTaken) {
       setDashboardOpen(true)
       setDashboardSize('full')
+      setShieldActive(true)
     } else if (tier === 'elevated') {
       setDashboardOpen(true)
       setDashboardSize(prev => prev === 'full' ? 'full' : 'partial')
@@ -93,12 +86,15 @@ export default function App() {
 
   // ── Demo callbacks ───────────────────────────────────────────────
   const handleMessage = useCallback((msg) => {
+    if (conversationBlocked) return false
     if (shieldActiveRef.current && msg.sender === 'other') {
       setPendingMessage(msg)
-      return
+      setInt(true)
+      return false
     }
     setMessages(prev => [...prev, msg])
-  }, [])
+    return true
+  }, [conversationBlocked])
 
   const handleAnalysis = useCallback((result) => {
     setAnalysisResult(result)
@@ -108,11 +104,20 @@ export default function App() {
     setShowStrangerWarning(true)
   }, [])
 
-  const { sdkReady, demoStarted, demoFinished, startDemo, addUserMessage } = useDemo({
+  const { sdkReady, demoFinished, startDemo, addUserMessage, pauseDemo, resumeDemo, stopDemo, continueDemo, setInt, isInteractive } = useDemo({
     onMessage: handleMessage,
     onAnalysis: handleAnalysis,
     onStrangerFirst: handleStrangerFirst,
   })
+
+  useEffect(() => {
+    if (conversationBlocked) return
+    if (tier === 'critical' && !actionTaken) {
+      pauseDemo()
+      return
+    }
+    resumeDemo()
+  }, [tier, actionTaken, conversationBlocked, pauseDemo, resumeDemo])
 
   // ── Start a demo with a chosen conversation ──────────────────────
   function selectConversation(url) {
@@ -128,6 +133,7 @@ export default function App() {
     setDashboardOpen(false)
     setDashboardSize('mini')
     helplineClickedRef.current = false
+    setInt(false)
     setPhase('chat')
     startDemo(url)
   }
@@ -137,6 +143,9 @@ export default function App() {
     const msg = { sender: 'user', text, timestamp: Date.now() }
     setMessages(prev => [...prev, msg])
     addUserMessage(msg)
+    if (isInteractive()) {
+      continueDemo()
+    }
   }
 
   // ── Report generation ────────────────────────────────────────────
@@ -163,6 +172,7 @@ export default function App() {
   function handleHelplineClick() {
     helplineClickedRef.current = true
     setActionTaken(true)
+    setShieldActive(true)
     setDashboardSize('partial')
   }
 
@@ -171,12 +181,32 @@ export default function App() {
     if (pendingMessage) {
       setMessages(prev => [...prev, pendingMessage])
       setPendingMessage(null)
+      setActionTaken(true)
+      setInt(false)
+      continueDemo()
     }
   }
-  function handleSkip() { setPendingMessage(null) }
+
+  function handleIgnore() {
+    if (!pendingMessage) return
+    const confirmed = window.confirm(
+      'Ignore the safety shield and continue the conversation normally?\n\nIf you confirm, this message will appear and future messages will no longer pause.'
+    )
+    if (!confirmed) return
+    setMessages(prev => [...prev, pendingMessage])
+    setPendingMessage(null)
+    setShieldActive(false)
+    setInt(false)
+    setActionTaken(true)
+    resumeDemo()
+  }
+
   function handleBlock() {
     setPendingMessage(null)
     setConversationBlocked(true)
+    setShieldActive(false)
+    setActionTaken(true)
+    stopDemo()
   }
 
   // ── Floating dashboard button appearance ─────────────────────────
@@ -246,7 +276,13 @@ export default function App() {
         )}
 
         {shieldActive && pendingMessage && !conversationBlocked && (
-          <SafetyShield onRead={handleRead} onSkip={handleSkip} onBlock={handleBlock} />
+          <SafetyShield onRead={handleRead} onIgnore={handleIgnore} onBlock={handleBlock} />
+        )}
+
+        {pendingMessage && !conversationBlocked && (
+          <div className="px-4 pb-2 text-xs text-gray-500 text-center">
+            Seraph has paused the conversation until you decide whether to read or ignore the incoming message.
+          </div>
         )}
 
         {conversationBlocked && (
@@ -257,7 +293,7 @@ export default function App() {
 
         <InputBar
           onSend={handleSend}
-          disabled={conversationBlocked || (tier === 'critical' && !actionTaken)}
+          disabled={conversationBlocked || pendingMessage !== null || (tier === 'critical' && !actionTaken)}
         />
 
         {/* Input lock message */}

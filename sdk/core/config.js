@@ -13,7 +13,9 @@ export const DIMENSION_WEIGHTS = {
 export const RISK_THRESHOLD = 55;
 
 // When tier-0 fires, riskScore is floored at this value
-export const TIER0_FLOOR = 60;
+// Tier-0 phrases (NCMEC / Thorn guidance) are the most severe grooming signals;
+// their presence alone warrants a near-maximum risk floor.
+export const TIER0_FLOOR = 90;
 
 // Number of messages per sliding window
 export const SLIDING_WINDOW_SIZE = 10;

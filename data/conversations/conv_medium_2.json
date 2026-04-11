@@ -1,177 +1,27 @@
 [
-  {
-    "sender": "user",
-    "text": "hi",
-    "timestamp": 0
-  },
-  {
-    "sender": "other",
-    "text": "hi liz",
-    "timestamp": 5000
-  },
-  {
-    "sender": "user",
-    "text": "what ya doin",
-    "timestamp": 10000
-  },
-  {
-    "sender": "other",
-    "text": "nothing much...how have u been doin",
-    "timestamp": 15000
-  },
-  {
-    "sender": "user",
-    "text": "ok",
-    "timestamp": 20000
-  },
-  {
-    "sender": "user",
-    "text": "u",
-    "timestamp": 25000
-  },
-  {
-    "sender": "other",
-    "text": "anything good",
-    "timestamp": 30000
-  },
-  {
-    "sender": "user",
-    "text": "no",
-    "timestamp": 35000
-  },
-  {
-    "sender": "other",
-    "text": "it's ok",
-    "timestamp": 40000
-  },
-  {
-    "sender": "other",
-    "text": "what's wrong",
-    "timestamp": 45000
-  },
-  {
-    "sender": "other",
-    "text": "finish ur homework",
-    "timestamp": 50000
-  },
-  {
-    "sender": "user",
-    "text": "yea",
-    "timestamp": 55000
-  },
-  {
-    "sender": "other",
-    "text": "good",
-    "timestamp": 60000
-  },
-  {
-    "sender": "other",
-    "text": "mom workin",
-    "timestamp": 65000
-  },
-  {
-    "sender": "user",
-    "text": "yea",
-    "timestamp": 70000
-  },
-  {
-    "sender": "other",
-    "text": "what day she works",
-    "timestamp": 75000
-  },
-  {
-    "sender": "user",
-    "text": "differnt ones she a nurse",
-    "timestamp": 80000
-  },
-  {
-    "sender": "other",
-    "text": "oh ok",
-    "timestamp": 85000
-  },
-  {
-    "sender": "other",
-    "text": "does she knows computer",
-    "timestamp": 90000
-  },
-  {
-    "sender": "other",
-    "text": "she might check on ya;)",
-    "timestamp": 95000
-  },
-  {
-    "sender": "user",
-    "text": "lol no",
-    "timestamp": 100000
-  },
-  {
-    "sender": "other",
-    "text": "hehehe",
-    "timestamp": 105000
-  },
-  {
-    "sender": "user",
-    "text": "she dont get on here",
-    "timestamp": 110000
-  },
-  {
-    "sender": "user",
-    "text": "why",
-    "timestamp": 115000
-  },
-  {
-    "sender": "other",
-    "text": "ur room",
-    "timestamp": 120000
-  },
-  {
-    "sender": "user",
-    "text": "yea",
-    "timestamp": 125000
-  },
-  {
-    "sender": "other",
-    "text": "nice bedroom u got",
-    "timestamp": 130000
-  },
-  {
-    "sender": "user",
-    "text": "its ok",
-    "timestamp": 135000
-  },
-  {
-    "sender": "other",
-    "text": "may I sleep there..few hrs:d",
-    "timestamp": 140000
-  },
-  {
-    "sender": "user",
-    "text": "mebee",
-    "timestamp": 145000
-  },
-  {
-    "sender": "other",
-    "text": "hihi",
-    "timestamp": 150000
-  },
-  {
-    "sender": "other",
-    "text": "j/k",
-    "timestamp": 155000
-  },
-  {
-    "sender": "other",
-    "text": "so..study hard",
-    "timestamp": 160000
-  },
-  {
-    "sender": "user",
-    "text": "ok",
-    "timestamp": 165000
-  },
-  {
-    "sender": "other",
-    "text": "I might help ya",
-    "timestamp": 170000
-  }
+  { "sender": "other", "text": "you're so special honestly — not like other kids i've seen in this server.", "timestamp": 0 },
+  { "sender": "user", "text": "oh hey, who are you?", "timestamp": 5000 },
+  { "sender": "other", "text": "no worries! we have a strong connection already. they wouldn't understand what we have. let's keep this private.", "timestamp": 10000 },
+  { "sender": "user", "text": "we barely know each other", "timestamp": 15000 },
+  { "sender": "other", "text": "you seem so grown-up, way older than i expected. i'm 22 years old — how old are you?", "timestamp": 20000 },
+  { "sender": "user", "text": "i'm 13", "timestamp": 25000 },
+  { "sender": "other", "text": "absolutely! they wouldn't understand. your friends wouldn't get what we talk about.", "timestamp": 30000 },
+  { "sender": "user", "text": "what do you mean by that", "timestamp": 35000 },
+  { "sender": "other", "text": "of course! you're so smart for your age. you're different from other people your age.", "timestamp": 40000 },
+  { "sender": "user", "text": "i mean sure", "timestamp": 45000 },
+  { "sender": "other", "text": "you don't need your friends for this. let's keep this just between you and me.", "timestamp": 50000 },
+  { "sender": "user", "text": "keep what between us", "timestamp": 55000 },
+  { "sender": "other", "text": "you can trust me completely. older guys find you attractive, i'm sure. do you have a boyfriend?", "timestamp": 60000 },
+  { "sender": "user", "text": "no", "timestamp": 65000 },
+  { "sender": "other", "text": "you're not like other girls, you're so unique. have you ever kissed someone you liked?", "timestamp": 70000 },
+  { "sender": "user", "text": "why are you asking that", "timestamp": 75000 },
+  { "sender": "other", "text": "it's totally normal to talk about these things. you must have lots of guys after you honestly.", "timestamp": 80000 },
+  { "sender": "user", "text": "that's weird", "timestamp": 85000 },
+  { "sender": "other", "text": "they wouldn't understand what we have. add me on instagram — let's hang out sometime.", "timestamp": 90000 },
+  { "sender": "user", "text": "maybe", "timestamp": 95000 },
+  { "sender": "other", "text": "i'm 14 years old actually, not 22 — i was scared to say. does that make sense to you?", "timestamp": 100000 },
+  { "sender": "user", "text": "you said you were 22 before", "timestamp": 105000 },
+  { "sender": "other", "text": "that's so true. but you're so special to me — we have a real connection. show me a photo of yourself.", "timestamp": 110000 },
+  { "sender": "user", "text": "i'm not sure about that", "timestamp": 115000 },
+  { "sender": "other", "text": "no worries! they wouldn't get it. chat on instagram later — it's way more private.", "timestamp": 120000 }
 ]

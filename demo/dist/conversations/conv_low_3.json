@@ -1,0 +1,17 @@
+[
+  { "sender": "other", "text": "hey! noticed you in the study group. you're so special, honestly not like other people your age.", "timestamp": 0 },
+  { "sender": "user", "text": "oh thanks, i don't think i know you?", "timestamp": 5000 },
+  { "sender": "other", "text": "i really like talking with you. we have a real connection already, it's rare to find.", "timestamp": 10000 },
+  { "sender": "user", "text": "uh sure, what do you study?", "timestamp": 15000 },
+  { "sender": "other", "text": "you seem so grown-up. you're not like other kids your age at all, you're unique.", "timestamp": 20000 },
+  { "sender": "user", "text": "i'm in year 9 lol", "timestamp": 25000 },
+  { "sender": "other", "text": "they wouldn't understand this. your friends wouldn't get what we have here.", "timestamp": 30000 },
+  { "sender": "user", "text": "we barely know each other", "timestamp": 35000 },
+  { "sender": "other", "text": "you're so smart for your age. do you have a boyfriend or anything like that?", "timestamp": 40000 },
+  { "sender": "user", "text": "no", "timestamp": 45000 },
+  { "sender": "other", "text": "older people definitely find you attractive, i'm sure. you can trust me with anything.", "timestamp": 50000 },
+  { "sender": "user", "text": "this is getting weird", "timestamp": 55000 },
+  { "sender": "other", "text": "let's keep this private and chat on instagram instead, it's better there.", "timestamp": 60000 },
+  { "sender": "user", "text": "maybe not", "timestamp": 65000 },
+  { "sender": "other", "text": "i'm always here for you. let's hang out sometime. show me a photo of yourself!", "timestamp": 70000 }
+]

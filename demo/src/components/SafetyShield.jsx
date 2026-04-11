@@ -1,4 +1,4 @@
-export default function SafetyShield({ onRead, onSkip, onBlock }) {
+export default function SafetyShield({ onRead, onIgnore, onBlock }) {
   return (
     <div className="mx-4 mb-2 bg-gray-50 border border-gray-200 rounded-xl p-4 shrink-0">
       <div className="flex items-start gap-3">
@@ -9,7 +9,7 @@ export default function SafetyShield({ onRead, onSkip, onBlock }) {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-gray-800 mb-1">New message from this contact</p>
-          <p className="text-sm text-gray-500 mb-3">Do you want to read it?</p>
+          <p className="text-sm text-gray-500 mb-3">This message has been intercepted for your safety. Read it, ignore the shield, or block the sender.</p>
           <div className="flex gap-2 flex-wrap">
             <button
               onClick={onRead}
@@ -18,10 +18,10 @@ export default function SafetyShield({ onRead, onSkip, onBlock }) {
               Read
             </button>
             <button
-              onClick={onSkip}
+              onClick={onIgnore}
               className="text-sm font-medium text-gray-600 bg-gray-200 hover:bg-gray-300 px-3 py-1.5 rounded-lg transition-colors"
             >
-              Skip
+              Ignore
             </button>
             <button
               onClick={onBlock}
