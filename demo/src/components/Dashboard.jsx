@@ -13,7 +13,7 @@ const MAILTO_HREF  = [
 ].join('')
 
 // ── Dynamic message based on what was actually detected ───────────────────────
-function getDynamicMessage(result) {
+export function getDynamicMessage(result) {
   if (!result) return null
   const dims = result.dimensions ?? {}
   const top  = Object.entries(dims).sort((a, b) => b[1] - a[1])[0] ?? [null, 0]

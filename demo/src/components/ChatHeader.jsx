@@ -1,16 +1,161 @@
-export default function ChatHeader({ riskTier = 'normal', onOpenDashboard }) {
-  // Calm, non-alarming labels at every tier — no reds, no "Risk" language
-  const tierState = {
-    normal:   { dot: '#cbd5e1', label: null },
-    warning:  { dot: '#93c5fd', label: 'Keeping watch' },
-    elevated: { dot: '#60a5fa', label: 'Something to check' },
-    critical: { dot: '#3b82f6', label: 'Here to help' },
-  }[riskTier] ?? { dot: '#cbd5e1', label: null }
+import { useState, useEffect, useRef } from 'react'
+import seraphLogo from '../assets/seraph-logo.png'
+
+// Wide horizontal notification card
+function NotifCard({ heading, body, onOpen, onDismiss }) {
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    const t = requestAnimationFrame(() => setVisible(true))
+    return () => cancelAnimationFrame(t)
+  }, [])
+
+  const handleDismiss = () => {
+    setVisible(false)
+    setTimeout(onDismiss, 220)
+  }
+
+  const handleOpen = () => {
+    setVisible(false)
+    setTimeout(onOpen, 180)
+  }
+
+  return (
+    <div style={{
+      position: 'absolute',
+      top: 'calc(100% + 10px)',
+      right: 0,
+      width: 420,
+      background: '#fff',
+      borderRadius: 16,
+      boxShadow: '0 12px 40px rgba(30,58,95,0.2), 0 2px 10px rgba(0,0,0,0.07)',
+      border: '1px solid #dbeafe',
+      overflow: 'hidden',
+      zIndex: 50,
+      opacity: visible ? 1 : 0,
+      transform: visible ? 'translateY(0)' : 'translateY(-10px)',
+      transition: 'opacity 240ms ease, transform 240ms ease',
+      pointerEvents: visible ? 'auto' : 'none',
+      display: 'flex',
+      flexDirection: 'row',
+    }}>
+
+      {/* Left: glowing logo panel */}
+      <div style={{
+        width: 88,
+        flexShrink: 0,
+        background: 'linear-gradient(160deg, #1e3a5f 0%, #1d4ed8 100%)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '18px 12px',
+      }}>
+        <img
+          src={seraphLogo}
+          alt="Seraph"
+          style={{
+            width: 52,
+            height: 52,
+            objectFit: 'contain',
+            filter: [
+              'brightness(0) invert(1)',
+              'drop-shadow(0 0 8px rgba(147,197,253,0.9))',
+              'drop-shadow(0 0 20px rgba(96,165,250,0.6))',
+              'drop-shadow(0 0 36px rgba(59,130,246,0.35))',
+            ].join(' '),
+          }}
+        />
+      </div>
+
+      {/* Right: content */}
+      <div style={{ flex: 1, padding: '14px 14px 12px 16px', display: 'flex', flexDirection: 'column', gap: 0, minWidth: 0 }}>
+
+        {/* Top row: label + dismiss */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
+          <span style={{
+            fontSize: 10, fontWeight: 700, letterSpacing: '0.08em',
+            color: '#3b82f6', textTransform: 'uppercase',
+          }}>
+            Seraph
+          </span>
+          <button
+            onClick={handleDismiss}
+            title="Dismiss"
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: '#94a3b8', fontSize: 16, lineHeight: 1, padding: '0 2px',
+              transition: 'color 120ms',
+            }}
+            onMouseEnter={e => e.currentTarget.style.color = '#475569'}
+            onMouseLeave={e => e.currentTarget.style.color = '#94a3b8'}
+          >
+            ×
+          </button>
+        </div>
+
+        {/* Heading */}
+        <p style={{
+          fontSize: 13, fontWeight: 700, color: '#0f172a',
+          lineHeight: 1.3, marginBottom: 4,
+        }}>
+          {heading}
+        </p>
+
+        {/* Body — truncated to 2 lines */}
+        <p style={{
+          fontSize: 11.5, color: '#64748b', lineHeight: 1.5,
+          marginBottom: 10,
+          display: '-webkit-box',
+          WebkitLineClamp: 2,
+          WebkitBoxOrient: 'vertical',
+          overflow: 'hidden',
+        }}>
+          {body}
+        </p>
+
+        {/* CTA */}
+        <button
+          onClick={handleOpen}
+          style={{
+            alignSelf: 'flex-start',
+            padding: '7px 16px',
+            background: 'linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%)',
+            border: 'none', borderRadius: 8,
+            color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+            letterSpacing: '0.01em',
+            transition: 'opacity 120ms',
+            whiteSpace: 'nowrap',
+          }}
+          onMouseEnter={e => e.currentTarget.style.opacity = '0.85'}
+          onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+        >
+          See what we found →
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default function ChatHeader({ riskTier = 'normal', dynamicMessage, onOpenDashboard }) {
+  const [notifDismissed, setNotifDismissed] = useState(false)
+  const prevTierRef = useRef('normal')
+  const TIER_RANK = { normal: 0, warning: 1, elevated: 2, critical: 3 }
+
+  // Re-show notification card whenever tier escalates
+  useEffect(() => {
+    const prev = prevTierRef.current
+    if (TIER_RANK[riskTier] > TIER_RANK[prev]) {
+      setNotifDismissed(false)
+    }
+    prevTierRef.current = riskTier
+  }, [riskTier])
 
   const active = riskTier !== 'normal'
+  const showNotif = active && !notifDismissed && dynamicMessage
 
   return (
     <div className="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200 shrink-0">
+
       {/* Contact info */}
       <div className="flex items-center gap-3">
         <div className="relative">
@@ -25,61 +170,70 @@ export default function ChatHeader({ riskTier = 'normal', onOpenDashboard }) {
         </div>
       </div>
 
-      {/* Seraph pill button — replaces the alarming badge */}
-      <button
-        onClick={onOpenDashboard}
-        title="Open Seraph safety panel"
-        style={{
-          display: 'flex', alignItems: 'center', gap: '7px',
-          padding: active ? '7px 14px 7px 11px' : '6px 13px 6px 10px',
-          background: active
-            ? 'linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%)'
-            : 'transparent',
-          border: active ? 'none' : '1.5px solid #e2e8f0',
-          borderRadius: '999px',
-          cursor: 'pointer',
-          boxShadow: active ? '0 2px 10px rgba(37,99,235,0.28)' : 'none',
-          color: active ? '#fff' : '#64748b',
-          fontFamily: 'inherit',
-          transition: 'all 150ms ease',
-        }}
-        onMouseEnter={e => {
-          if (active) {
-            e.currentTarget.style.boxShadow = '0 4px 16px rgba(37,99,235,0.4)'
-            e.currentTarget.style.transform = 'translateY(-1px)'
-          } else {
-            e.currentTarget.style.background = '#f8fafc'
-            e.currentTarget.style.borderColor = '#bfdbfe'
-            e.currentTarget.style.color = '#1e3a5f'
-          }
-        }}
-        onMouseLeave={e => {
-          if (active) {
-            e.currentTarget.style.boxShadow = '0 2px 10px rgba(37,99,235,0.28)'
-            e.currentTarget.style.transform = 'translateY(0)'
-          } else {
-            e.currentTarget.style.background = 'transparent'
-            e.currentTarget.style.borderColor = '#e2e8f0'
-            e.currentTarget.style.color = '#64748b'
-          }
-        }}
-      >
-        {/* Shield icon */}
-        <svg width="15" height="17" viewBox="0 0 15 17" fill="none" style={{ flexShrink: 0 }}>
-          <path
-            d="M7.5 1L1 3.8v5C1 12.3 3.8 15.5 7.5 16.5c3.7-1 6.5-4.2 6.5-7.7v-5L7.5 1z"
-            fill={active ? 'rgba(255,255,255,0.18)' : 'rgba(30,58,95,0.08)'}
-            stroke={active ? 'rgba(255,255,255,0.65)' : 'rgba(30,58,95,0.3)'}
-            strokeWidth="1.1"
-            strokeLinejoin="round"
+      {/* Seraph logo button + notification anchor */}
+      <div style={{ position: 'relative' }}>
+        <button
+          onClick={() => {
+            setNotifDismissed(true)
+            onOpenDashboard?.()
+          }}
+          title="Open Seraph safety panel"
+          style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            width: 72, height: 72,
+            background: 'none', border: 'none', cursor: 'pointer',
+            borderRadius: 14,
+            padding: 4,
+            transition: 'background 150ms ease',
+          }}
+          onMouseEnter={e => e.currentTarget.style.background = '#eff6ff'}
+          onMouseLeave={e => e.currentTarget.style.background = 'none'}
+        >
+          <img
+            src={seraphLogo}
+            alt="Seraph"
+            style={{
+              width: 62,
+              height: 62,
+              objectFit: 'contain',
+              opacity: active ? 1 : 0.4,
+              transition: 'opacity 300ms ease, filter 300ms ease',
+              filter: active
+                ? [
+                    'drop-shadow(0 0 6px rgba(96,165,250,0.8))',
+                    'drop-shadow(0 0 14px rgba(59,130,246,0.45))',
+                  ].join(' ')
+                : 'grayscale(0.4)',
+            }}
           />
-          <circle cx="7.5" cy="9" r="1.7" fill={tierState.dot} />
-        </svg>
 
-        <span style={{ fontSize: '12px', fontWeight: 600, letterSpacing: '0.01em', lineHeight: 1, whiteSpace: 'nowrap' }}>
-          {tierState.label ?? 'Seraph'}
-        </span>
-      </button>
+          {/* Notification badge dot */}
+          {active && (
+            <span style={{
+              position: 'absolute',
+              top: 9, right: 9,
+              width: 10, height: 10,
+              borderRadius: '50%',
+              background: '#3b82f6',
+              border: '2px solid #fff',
+              boxShadow: '0 0 0 2px rgba(59,130,246,0.3), 0 0 8px rgba(59,130,246,0.5)',
+            }} />
+          )}
+        </button>
+
+        {/* Notification card */}
+        {showNotif && (
+          <NotifCard
+            heading={dynamicMessage.heading}
+            body={dynamicMessage.body}
+            onOpen={() => {
+              setNotifDismissed(true)
+              onOpenDashboard?.()
+            }}
+            onDismiss={() => setNotifDismissed(true)}
+          />
+        )}
+      </div>
     </div>
   )
 }

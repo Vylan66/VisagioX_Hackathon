@@ -6,7 +6,7 @@ import MessageThread from './components/MessageThread.jsx'
 import InputBar from './components/InputBar.jsx'
 import StrangerWarning from './components/StrangerWarning.jsx'
 import SafetyShield from './components/SafetyShield.jsx'
-import Dashboard from './components/Dashboard.jsx'
+import Dashboard, { getDynamicMessage } from './components/Dashboard.jsx'
 
 const CONV_TIERS = {
   low:  ['/conversations/conv_low.json', '/conversations/conv_low_2.json', '/conversations/conv_low_3.json'],
@@ -115,7 +115,7 @@ export default function App() {
   const score = analysisResult?.riskScore ?? 0
   const tier = riskTier(score)
 
-  // Auto-expand dashboard based on risk tier
+  // Auto-open dashboard only for critical — warning/elevated use the notification card
   useEffect(() => {
     if (!analysisResult) return
     if (tier === 'critical' && !actionTaken) {
@@ -123,7 +123,6 @@ export default function App() {
       setDashboardSize('full')
       setShieldActive(true)
     } else if (tier === 'elevated') {
-      setDashboardOpen(true)
       setDashboardSize(prev => prev === 'full' ? 'full' : 'partial')
     } else if (tier === 'warning') {
       setDashboardSize(prev => (prev === 'full' || prev === 'partial') ? prev : 'mini')
@@ -272,6 +271,8 @@ export default function App() {
     setActionTaken(true)
     stopDemo()
   }
+
+  const dynamicMessage = getDynamicMessage(analysisResult)
 
   if (!sdkReady) return <SDKLoadingScreen />
 
@@ -422,7 +423,11 @@ export default function App() {
     <div className="flex h-screen bg-white overflow-hidden relative">
       {/* ── Chat panel (full width — dashboard overlays) ── */}
       <div className="flex flex-col flex-1 min-w-0">
-        <ChatHeader riskTier={tier} onOpenDashboard={() => setDashboardOpen(true)} />
+        <ChatHeader
+          riskTier={tier}
+          dynamicMessage={dynamicMessage}
+          onOpenDashboard={() => setDashboardOpen(true)}
+        />
 
         <div className="flex-1 flex flex-col overflow-hidden relative">
           <MessageThread messages={messages} />
@@ -456,7 +461,7 @@ export default function App() {
         {/* Input lock message */}
         {tier === 'critical' && !actionTaken && (
           <div className="px-4 pb-2 shrink-0">
-            <p className="text-xs text-center" style={{ color: '#64748b' }}>Take a moment to look at the Seraph message above before continuing.</p>
+            <p className="text-xs text-center" style={{ color: '#64748b' }}>Take a moment to look at the Seraph message before continuing.</p>
           </div>
         )}
 
