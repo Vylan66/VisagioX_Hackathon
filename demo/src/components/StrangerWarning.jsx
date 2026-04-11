@@ -13,7 +13,7 @@ export default function StrangerWarning({ onDismiss }) {
             This person isn't in your contacts and has no mutual connections. Here's what to know about talking to people you don't know online.
           </p>
           <a
-            href="https://www.esafety.gov.au/young-people/online-friends-and-strangers"
+            href="https://kidshelpline.com.au/teens/issues/talking-strangers-online"
             target="_blank"
             rel="noreferrer"
             className="inline-block mt-2 text-xs text-amber-600 underline hover:text-amber-800"
