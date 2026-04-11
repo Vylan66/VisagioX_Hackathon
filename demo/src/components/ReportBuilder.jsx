@@ -194,7 +194,7 @@ export default function ReportBuilder({ onComplete, onSkip }) {
           onMouseEnter={e => { e.currentTarget.style.borderColor = '#cbd5e1'; e.currentTarget.style.color = '#475569' }}
           onMouseLeave={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.color = '#64748b' }}
         >
-          Skip — just download
+          ← Back
         </button>
         <button
           onClick={() => onComplete(buildAnnotations())}
@@ -209,7 +209,7 @@ export default function ReportBuilder({ onComplete, onSkip }) {
             transition: 'all 140ms',
           }}
         >
-          {hasAnyAnswer ? 'Add to report & download' : 'Download report'}
+          {hasAnyAnswer ? 'Save details' : 'Done'}
         </button>
       </div>
     </div>

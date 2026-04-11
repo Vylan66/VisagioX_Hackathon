@@ -148,10 +148,64 @@ function PlatformCard({ onOpenPlatform }) {
   )
 }
 
-function OtherOptions({ onOpenReportBuilder, onHelplineClick, showPlatform, onOpenPlatform, compact }) {
+function CustomiseReportCard({ annotations, onOpen, compact }) {
+  const hasAnnotations = annotations && Object.keys(annotations).length > 0
+  if (compact) {
+    return (
+      <button
+        onClick={onOpen}
+        className="w-full text-left flex items-center justify-between rounded-lg px-3 py-2.5 transition-colors"
+        style={{ background: hasAnnotations ? '#f0fdf4' : '#f8fafc', border: `1px solid ${hasAnnotations ? '#bbf7d0' : '#e2e8f0'}` }}
+        onMouseEnter={e => e.currentTarget.style.background = hasAnnotations ? '#dcfce7' : '#f1f5f9'}
+        onMouseLeave={e => e.currentTarget.style.background = hasAnnotations ? '#f0fdf4' : '#f8fafc'}
+      >
+        <div className="min-w-0">
+          <p className="text-xs font-semibold" style={{ color: hasAnnotations ? '#15803d' : '#475569' }}>
+            {hasAnnotations ? '✓ Report details added' : 'Customise your report'}
+          </p>
+          <p className="text-xs text-slate-400 mt-0.5">{hasAnnotations ? 'Tap to edit your answers' : 'Add your own details before downloading'}</p>
+        </div>
+        <svg className="w-3.5 h-3.5 flex-shrink-0 ml-2" style={{ color: hasAnnotations ? '#86efac' : '#cbd5e1' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    )
+  }
+  return (
+    <div className="rounded-xl px-4 py-4" style={{ background: hasAnnotations ? '#f0fdf4' : '#f8fafc', border: `1.5px solid ${hasAnnotations ? '#bbf7d0' : '#e2e8f0'}` }}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider mb-1" style={{ color: hasAnnotations ? '#16a34a' : '#94a3b8' }}>
+            {hasAnnotations ? '✓ Details added' : 'Optional'}
+          </p>
+          <p className="text-sm font-semibold text-slate-800 mb-1">Customise your report</p>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            {hasAnnotations
+              ? 'Your answers will be included in any report you download or send.'
+              : 'Answer a few quick questions to add context to your report before downloading or sending it.'}
+          </p>
+        </div>
+      </div>
+      <button
+        onClick={onOpen}
+        style={{
+          marginTop: 12, background: hasAnnotations ? '#16a34a' : '#1e3a5f', border: 'none',
+          borderRadius: 8, cursor: 'pointer', padding: '7px 16px',
+          fontSize: 12, fontWeight: 600, color: '#fff', fontFamily: 'inherit', transition: 'opacity 140ms',
+        }}
+        onMouseEnter={e => e.currentTarget.style.opacity = '0.85'}
+        onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+      >
+        {hasAnnotations ? 'Edit details' : 'Add details'}
+      </button>
+    </div>
+  )
+}
+
+function OtherOptions({ onTellParent, onHelplineClick, showPlatform, onOpenPlatform, compact }) {
   const [expanded, setExpanded] = useState(!compact)
   const options = [
-    { isButton: true, label: 'Tell a parent or guardian', desc: 'Customise and download a report', onClick: onOpenReportBuilder },
+    { isButton: true, label: 'Tell a parent or guardian', desc: 'Download a report to share with a trusted adult', onClick: onTellParent },
     ...(showPlatform ? [{ isButton: true, label: 'Report to platform', desc: 'Sends to a safety moderator', onClick: onOpenPlatform }] : []),
     { href: ESAFETY_URL, label: 'Report to eSafety', desc: "Australia's online safety regulator", onClick: onHelplineClick },
     { href: ACCCE_URL,   label: 'Report to ACCCE',   desc: 'Australian Federal Police reporting', onClick: onHelplineClick },
@@ -254,7 +308,7 @@ function DraggablePanel({ defaultWidth, defaultX, defaultY, children }) {
   }, [pos, defaultPos])
   if (!pos) return null
   return (
-    <div style={{ position: 'fixed', left: pos.x, top: pos.y, width: defaultWidth, zIndex: 40, resize: 'both', overflow: 'auto', minWidth: 280, maxWidth: 660, maxHeight: '88vh', borderRadius: 16, boxShadow: '0 8px 40px rgba(0,0,0,0.13), 0 2px 8px rgba(0,0,0,0.06)' }}>
+    <div style={{ position: 'fixed', left: pos.x, top: pos.y, width: defaultWidth, zIndex: 40, resize: 'both', overflow: 'hidden', minWidth: 280, maxWidth: 660, maxHeight: '88vh', borderRadius: 16, boxShadow: '0 8px 40px rgba(0,0,0,0.13), 0 2px 8px rgba(0,0,0,0.06)' }}>
       {children({ startDrag, resetPos })}
     </div>
   )
@@ -322,7 +376,6 @@ export default function Dashboard({ result, size, actionTaken, onClose, onGenera
 
   function handleReportBuilderComplete(ann) {
     setAnnotations(ann)
-    onGenerateReport(ann)
     setPanelView('actions')
   }
 
@@ -351,7 +404,7 @@ export default function Dashboard({ result, size, actionTaken, onClose, onGenera
       {size === 'full' && <div className="fixed inset-0 z-30" style={{ background: 'rgba(15,23,42,0.18)' }} />}
       <DraggablePanel defaultWidth={defaultWidth} defaultX={defaultX} defaultY={defaultY}>
         {({ startDrag, resetPos }) => (
-          <div className="flex flex-col bg-white" style={{ borderRadius: 16, maxHeight: '88vh' }}>
+          <div className="flex flex-col bg-white" style={{ borderRadius: 16, height: '100%' }}>
             <PanelHeader
               heading={panelView === 'actions' ? headings[size] : viewLabels[panelView]}
               body={panelView === 'actions' ? bodies[size] : undefined}
@@ -362,11 +415,16 @@ export default function Dashboard({ result, size, actionTaken, onClose, onGenera
               dark={dark}
             />
             {panelView === 'actions' && (
-              <div className="p-4 space-y-3 overflow-y-auto">
+              <div style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
                 <HelplineCard onHelplineClick={onHelplineClick} compact={compact} />
                 {promoted && <PlatformCard onOpenPlatform={() => setPanelView('platformConfirm')} />}
+                <CustomiseReportCard
+                  annotations={annotations}
+                  onOpen={() => setPanelView('reportBuilder')}
+                  compact={compact}
+                />
                 <OtherOptions
-                  onOpenReportBuilder={() => setPanelView('reportBuilder')}
+                  onTellParent={() => onGenerateReport(annotations)}
                   onHelplineClick={onHelplineClick}
                   showPlatform={!promoted}
                   onOpenPlatform={() => setPanelView('platformConfirm')}
@@ -380,7 +438,7 @@ export default function Dashboard({ result, size, actionTaken, onClose, onGenera
             )}
             {panelView === 'reportBuilder' && (
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
-                <ReportBuilder onComplete={handleReportBuilderComplete} onSkip={() => { onGenerateReport(null); setPanelView('actions') }} />
+                <ReportBuilder onComplete={handleReportBuilderComplete} onSkip={() => setPanelView('actions')} />
               </div>
             )}
             {panelView === 'platformConfirm' && (
