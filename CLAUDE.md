@@ -18,27 +18,52 @@ This repository contains two components:
 
 ```
 sdk/                     — Seraph SDK (DO NOT TOUCH)
-src/
-  styles/tokens.css      — Design tokens. Two palettes: .seraph-minor and .seraph-moderator
-  report/
-    payload.js           — ReportPayload JSDoc contract and createEmptyPayload()
-    metadata.js          — deriveReportMetadata(), formatTimestamp(), formatTime(), dimensionTier()
-    narrative.js         — generateNarrativeSummary() — 3+ template variants per risk level
-    dimensions.js        — getDimensionExplanation() — 12 templates (4 dims × 3 tiers)
-    actions.js           — generateRecommendedActions()
-    pdf.js               — generateAndDownloadPDF() via jsPDF CDN
-    plaintext.js         — generatePlainText() — === section dividers
-    counsellor.js        — generateCounsellorExport() — Kids Helpline one-pager
-    index.js             — generateReport(payload) — main entry, re-exports utilities
-  data/
-    synthetic.js         — 5 pre-populated synthetic demo reports (SYNTHETIC_REPORTS array)
-  ui/
-    svg-timeline.js      — buildRiskTimeline() — pure SVG, no external chart lib
-    minor-review.js      — MinorReviewOverlay class
-minor-review.html        — Demo launcher for the minor-facing overlay
-moderator-view.html      — Moderator/investigator platform (standalone page)
-package.json             — ESM project, "type": "module"
-vite.config.js           — Multi-page Vite config
+demo/
+  src/
+    styles/tokens.css    — Design tokens. Two palettes: .seraph-minor and .seraph-moderator
+    report/
+      payload.js         — ReportPayload JSDoc contract and createEmptyPayload()
+      metadata.js        — deriveReportMetadata(), formatTimestamp(), formatTime(), dimensionTier()
+      narrative.js       — generateNarrativeSummary() — 3+ template variants per risk level
+      dimensions.js      — getDimensionExplanation() — 12 templates (4 dims × 3 tiers)
+      actions.js         — generateRecommendedActions()
+      pdf.js             — generateAndDownloadPDF() via jsPDF CDN
+      plaintext.js       — generatePlainText() — === section dividers
+      counsellor.js      — generateCounsellorExport() — Kids Helpline one-pager
+      index.js           — generateReport(payload) — main entry, re-exports utilities
+    data/
+      synthetic.js       — 5 pre-populated synthetic demo reports (SYNTHETIC_REPORTS array)
+    ui/
+      svg-timeline.js    — buildRiskTimeline() — pure SVG, no external chart lib
+      minor-review.js    — MinorReviewOverlay class
+  minor-review.html      — Demo launcher for the minor-facing overlay
+  moderator-view.html    — Moderator/investigator platform (standalone page)
+  package.json           — ESM project, "type": "module"
+  vite.config.js         — Multi-page Vite config
+data/                    — PAN12 benchmark dataset (not committed) and test fixtures
+```
+
+## Commands
+
+### Demo
+```bash
+cd demo
+npm install
+npm run dev       # dev server
+npm run build     # production build
+npm run preview   # preview build
+```
+
+Pages served at:
+- `/minor-review.html` — minor-facing overlay demo
+- `/moderator-view.html` — moderator platform
+
+### SDK benchmark
+```bash
+cd sdk
+npm install
+npm run benchmark                          # 2000 conversation sample
+node benchmark/runner.js ../data/pan12 0   # full dataset (~155k conversations)
 ```
 
 ## Critical constraints
@@ -51,10 +76,22 @@ vite.config.js           — Multi-page Vite config
 - **No real personal data** — all synthetic data files must start with the comment header
 - **Design tokens** — all colours and spacing from `/src/styles/tokens.css`. Never hardcode.
 
+## SDK Architecture (reference only)
+
+The analysis pipeline in `sdk/core/analyser.js` runs on every `Seraph.analyse(conversationHistory)` call:
+
+1. **Tier-0** (`triggers/tier0.js`) — synchronous regex check for high-specificity phrases (NCMEC/Thorn-sourced). Instantly triggers; spikes `riskScore` floor to 60.
+2. **Contextual calibration** (`calibration/contextualCalibration.js`) — raises threshold up to +20 pts for peer-conversation signals (mutual ages, shared school, mutual friends).
+3. **Sliding window** (`core/slidingWindow.js`) — requires 2 consecutive flagged windows before `thresholdCrossed` is set.
+4. **Four dimensions** scored in parallel: `interactionArc` (0.35), `humanAuthenticity` (0.25), `reciprocityIndex` (0.25), `identityStability` (0.15).
+5. **Aggregation** (`core/aggregator.js`) — weighted sum → `riskScore` (0–100).
+
+Input format: `Array<{ sender: 'user' | 'other', text: string, timestamp: number }>`
+
 ## ReportPayload contract
 
 The `ReportPayload` type is defined with full JSDoc in `src/report/payload.js`.
-The Layer 3 UI (chat platform) passes this to the report system when the user clicks "Report".
+The chat platform passes this to the report system when the user clicks "Report".
 Do not duplicate state or create a parallel scoring system.
 
 ## Risk level thresholds
@@ -63,19 +100,6 @@ Do not duplicate state or create a parallel scoring system.
 - `> 55 and < 60` → MEDIUM
 - `<= 55` → LOW
 - `tier0Triggered = true` → always HIGH
-
-## Development
-
-```bash
-npm install
-npm run dev       # dev server
-npm run build     # production build
-npm run preview   # preview build
-```
-
-Pages served at:
-- `/minor-review.html` — minor-facing overlay demo
-- `/moderator-view.html` — moderator platform
 
 ## Key URLs (embedded in generated reports)
 

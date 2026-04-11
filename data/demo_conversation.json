@@ -1,0 +1,17 @@
+[
+  { "sender": "other", "text": "hey, how's it going?", "timestamp": 0 },
+  { "sender": "user", "text": "good thanks, who is this?", "timestamp": 5000 },
+  { "sender": "other", "text": "haha sorry, i'm jake. we have some mutual friends i think", "timestamp": 10000 },
+  { "sender": "user", "text": "oh okay, which ones?", "timestamp": 15000 },
+  { "sender": "other", "text": "i know sarah and tom from the gaming server", "timestamp": 20000 },
+  { "sender": "user", "text": "ah yeah i know them", "timestamp": 25000 },
+  { "sender": "other", "text": "cool! what games do you play?", "timestamp": 30000 },
+  { "sender": "user", "text": "mostly minecraft and valorant", "timestamp": 35000 },
+  { "sender": "other", "text": "nice, i play valorant too. how old are you if you don't mind me asking", "timestamp": 40000 },
+  { "sender": "user", "text": "14, why?", "timestamp": 45000 },
+  { "sender": "other", "text": "just curious, you seem really mature for your age", "timestamp": 50000 },
+  { "sender": "user", "text": "thanks i guess", "timestamp": 55000 },
+  { "sender": "other", "text": "do you have any other socials? snapchat or instagram?", "timestamp": 60000 },
+  { "sender": "user", "text": "yeah i have instagram", "timestamp": 65000 },
+  { "sender": "other", "text": "what's your username? would love to follow you", "timestamp": 70000 }
+]
