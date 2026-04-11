@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import seraphLogo from '../assets/seraph-logo.png'
 
 // Notification card that slides in below the logo button
 function NotifCard({ heading, body, onOpen, onDismiss }) {
@@ -46,7 +47,7 @@ function NotifCard({ heading, body, onOpen, onDismiss }) {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <img src="/seraph-logo.png" alt="Seraph" style={{ width: 18, height: 18, objectFit: 'contain', filter: 'brightness(0) invert(1)', opacity: 0.9 }} />
+          <img src={seraphLogo} alt="Seraph" style={{ width: 18, height: 18, objectFit: 'contain', filter: 'brightness(0) invert(1)', opacity: 0.9 }} />
           <span style={{ color: '#fff', fontSize: 12, fontWeight: 700, letterSpacing: '0.02em' }}>Seraph</span>
         </div>
         <button
@@ -152,7 +153,7 @@ export default function ChatHeader({ riskTier = 'normal', dynamicMessage, onOpen
           onMouseLeave={e => e.currentTarget.style.background = 'none'}
         >
           <img
-            src="/seraph-logo.png"
+            src={seraphLogo}
             alt="Seraph"
             style={{
               width: 36,
