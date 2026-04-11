@@ -181,6 +181,8 @@ export default function App() {
       setMessages(prev => [...prev, pendingMessage])
       setPendingMessage(null)
       setActionTaken(true)
+      setInt(false)
+      continueDemo()
     }
   }
 
