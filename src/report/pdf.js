@@ -246,7 +246,7 @@ export function generateAndDownloadPDF(payload, derived, narrativeSummary) {
     const tierColors = { HIGH: [220, 38, 38], MEDIUM: [217, 119, 6], LOW: [22, 163, 74] };
     doc.setFillColor(...(tierColors[tier] ?? [100, 100, 100]));
     doc.roundedRect(barX, barY, fillW, barH, 2, 2, 'F');
-    ctx.y += barH + 2;
+    ctx.y += barH + 5;
 
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');

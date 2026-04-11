@@ -52,6 +52,7 @@ export default function App() {
   // ── Action tracking (for critical lock) ─────────────────────────
   const [actionTaken, setActionTaken] = useState(false)
   const [reportGenerated, setReportGenerated] = useState(false)
+  const [reportPayload, setReportPayload] = useState(null)
 
   // ── Layer 4: Safety Shield ───────────────────────────────────────
   const [shieldActive, setShieldActive] = useState(false)
@@ -127,6 +128,7 @@ export default function App() {
     setShowStrangerWarning(false)
     setActionTaken(false)
     setReportGenerated(false)
+    setReportPayload(null)
     setShieldActive(false)
     setPendingMessage(null)
     setConversationBlocked(false)
@@ -150,23 +152,37 @@ export default function App() {
 
   // ── Report generation ────────────────────────────────────────────
   function handleGenerateReport() {
-    const report = {
-      generatedAt: new Date().toISOString(),
-      conversation: messages,
-      analysis: analysisResult,
-    }
-    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `seraph-report-${Date.now()}.json`
-    a.click()
-    URL.revokeObjectURL(url)
+    if (!analysisResult) return
+
+    setReportPayload({
+      analysisResult: {
+        riskScore:        analysisResult.riskScore,
+        dimensions:       analysisResult.dimensions,
+        tier0Triggered:   analysisResult.tier0Triggered,
+        thresholdCrossed: analysisResult.thresholdCrossed,
+      },
+      conversationHistory:    messages,
+      reportedParty: {
+        displayName:          'Unknown',
+        username:             'unknown_user',
+        profileUrl:           null,
+        statedAge:            null,
+        statedLocation:       null,
+        profilePhotoPresent:  false,
+      },
+      platform:               'Seraph Demo Platform',
+      reportTriggeredAt:      Date.now(),
+      conversationStartedAt:  messages[0]?.timestamp ?? Date.now(),
+      tier0MatchedPhrase:     analysisResult.tier0Phrase ?? null,
+      flaggedMessages:        [],
+      identityContradictions: [],
+    })
+
     setReportGenerated(true)
     setShieldActive(true)
     setActionTaken(true)
-    // Shrink dashboard back after action
     setDashboardSize('partial')
+    setDashboardOpen(true)
   }
 
   function handleHelplineClick() {
@@ -343,6 +359,7 @@ export default function App() {
           onClose={tier === 'critical' && !actionTaken ? null : () => setDashboardOpen(false)}
           onGenerateReport={handleGenerateReport}
           onHelplineClick={handleHelplineClick}
+          reportPayload={reportPayload}
         />
       )}
     </div>

@@ -1,3 +1,50 @@
+import { useEffect, useState } from 'react'
+import { generateReport } from '../../../src/report/index.js'
+
+// ── Inline report section (appears within the panel after Generate Report) ──
+function ReportSection({ reportPayload }) {
+  const [state, setState] = useState('idle') // 'idle' | 'loading' | 'ready' | 'error'
+  const [report, setReport] = useState(null)
+
+  useEffect(() => {
+    if (!reportPayload) { setState('idle'); setReport(null); return }
+    setState('loading')
+    generateReport(reportPayload)
+      .then(r => { setReport(r); setState('ready') })
+      .catch(() => setState('error'))
+  }, [reportPayload])
+
+  if (!reportPayload || state === 'idle') return null
+
+  return (
+    <div className="pt-3 mt-1 border-t border-gray-200 space-y-2">
+      <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Evidence Report</p>
+      {state === 'loading' && (
+        <p className="text-xs text-gray-400 text-center py-2">Preparing report…</p>
+      )}
+      {state === 'error' && (
+        <p className="text-xs text-red-500 text-center py-2">Report generation failed.</p>
+      )}
+      {state === 'ready' && (
+        <>
+          <button onClick={() => report.downloadPDF()}
+            className="w-full text-left text-xs font-medium text-white bg-gray-800 hover:bg-gray-900 px-3 py-2 rounded-lg transition-colors">
+            ↓ Download PDF Report
+          </button>
+          <button onClick={() => report.downloadPlainText()}
+            className="w-full text-left text-xs font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg transition-colors">
+            ↓ Plain text (email to trusted adult)
+          </button>
+          <button onClick={() => report.downloadCounsellorText()}
+            className="w-full text-left text-xs font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg transition-colors">
+            ↓ Kids Helpline summary
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
 // Dashboard — renders in 3 sizes:
 //   mini    → small slide-in panel, score + flags + actions
 //   partial → wider panel, score + dimensions + flags + actions
@@ -126,7 +173,7 @@ function CloseButton({ onClose }) {
 }
 
 // ── Mini panel ────────────────────────────────────────────────────
-function MiniPanel({ result, onClose, onGenerateReport, onHelplineClick }) {
+function MiniPanel({ result, onClose, onGenerateReport, onHelplineClick, reportPayload }) {
   const score = result?.riskScore ?? 0
   const dims = result?.dimensions ?? {}
   const showDims = score >= 50
@@ -156,13 +203,14 @@ function MiniPanel({ result, onClose, onGenerateReport, onHelplineClick }) {
         )}
         {!result && <p className="text-xs text-gray-400 text-center">Waiting for analysis...</p>}
         <Actions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact />
+        <ReportSection reportPayload={reportPayload} />
       </div>
     </div>
   )
 }
 
 // ── Partial panel ─────────────────────────────────────────────────
-function PartialPanel({ result, onClose, onGenerateReport, onHelplineClick }) {
+function PartialPanel({ result, onClose, onGenerateReport, onHelplineClick, reportPayload }) {
   const dims = result?.dimensions ?? {}
   return (
     <div className="fixed right-0 top-0 h-full w-96 bg-white border-l border-gray-200 shadow-xl z-40 flex flex-col">
@@ -188,13 +236,14 @@ function PartialPanel({ result, onClose, onGenerateReport, onHelplineClick }) {
         </div>
         {!result && <p className="text-xs text-gray-400 text-center">Waiting for analysis...</p>}
         <Actions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact />
+        <ReportSection reportPayload={reportPayload} />
       </div>
     </div>
   )
 }
 
 // ── Full blocking overlay ─────────────────────────────────────────
-function FullOverlay({ result, actionTaken, onGenerateReport, onHelplineClick, onClose }) {
+function FullOverlay({ result, actionTaken, onGenerateReport, onHelplineClick, onClose, reportPayload }) {
   const dims = result?.dimensions ?? {}
   return (
     <div className="fixed inset-0 bg-white z-50 flex flex-col overflow-y-auto">
@@ -231,6 +280,7 @@ function FullOverlay({ result, actionTaken, onGenerateReport, onHelplineClick, o
         </div>
         <Flags result={result} />
         <Actions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact={false} />
+        <ReportSection reportPayload={reportPayload} />
         {!actionTaken && (
           <p className="text-xs text-gray-400 text-center pb-4">
             You must take an action above before you can continue chatting.
@@ -241,12 +291,12 @@ function FullOverlay({ result, actionTaken, onGenerateReport, onHelplineClick, o
   )
 }
 
-export default function Dashboard({ result, size, actionTaken, onClose, onGenerateReport, onHelplineClick }) {
+export default function Dashboard({ result, size, actionTaken, onClose, onGenerateReport, onHelplineClick, reportPayload }) {
   if (size === 'full') {
-    return <FullOverlay result={result} actionTaken={actionTaken} onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} onClose={onClose} />
+    return <FullOverlay result={result} actionTaken={actionTaken} onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} onClose={onClose} reportPayload={reportPayload} />
   }
   if (size === 'partial') {
-    return <PartialPanel result={result} onClose={onClose} onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} />
+    return <PartialPanel result={result} onClose={onClose} onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} reportPayload={reportPayload} />
   }
-  return <MiniPanel result={result} onClose={onClose} onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} />
+  return <MiniPanel result={result} onClose={onClose} onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} reportPayload={reportPayload} />
 }
