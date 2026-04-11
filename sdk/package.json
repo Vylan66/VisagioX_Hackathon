@@ -1,0 +1,17 @@
+{
+  "name": "seraph-sdk",
+  "version": "0.1.0",
+  "description": "Grooming detection SDK for real-time chat analysis",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "scripts": {
+    "benchmark": "node benchmark/runner.js"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.5.0",
+    "fast-xml-parser": "^4.5.0"
+  }
+}
