@@ -72,6 +72,7 @@ export default function App() {
     if (tier === 'critical' && !actionTaken) {
       setDashboardOpen(true)
       setDashboardSize('full')
+      setShieldActive(true)
     } else if (tier === 'elevated') {
       setDashboardOpen(true)
       setDashboardSize(prev => prev === 'full' ? 'full' : 'partial')
@@ -88,12 +89,12 @@ export default function App() {
     if (conversationBlocked) return false
     if (shieldActiveRef.current && msg.sender === 'other') {
       setPendingMessage(msg)
-      setInteractive(true)
+      setInt(true)
       return false
     }
     setMessages(prev => [...prev, msg])
     return true
-  }, [conversationBlocked, setInteractive])
+  }, [conversationBlocked])
 
   const handleAnalysis = useCallback((result) => {
     setAnalysisResult(result)
@@ -103,7 +104,7 @@ export default function App() {
     setShowStrangerWarning(true)
   }, [])
 
-  const { sdkReady, demoFinished, startDemo, addUserMessage, pauseDemo, resumeDemo, stopDemo, continueDemo, setInteractive, isInteractive } = useDemo({
+  const { sdkReady, demoFinished, startDemo, addUserMessage, pauseDemo, resumeDemo, stopDemo, continueDemo, setInt, isInteractive } = useDemo({
     onMessage: handleMessage,
     onAnalysis: handleAnalysis,
     onStrangerFirst: handleStrangerFirst,
@@ -132,7 +133,7 @@ export default function App() {
     setDashboardOpen(false)
     setDashboardSize('mini')
     helplineClickedRef.current = false
-    setInteractive(false)
+    setInt(false)
     setPhase('chat')
     startDemo(url)
   }
@@ -180,7 +181,6 @@ export default function App() {
       setMessages(prev => [...prev, pendingMessage])
       setPendingMessage(null)
       setActionTaken(true)
-      // Don't resume; wait for user to send reply
     }
   }
 
@@ -193,7 +193,7 @@ export default function App() {
     setMessages(prev => [...prev, pendingMessage])
     setPendingMessage(null)
     setShieldActive(false)
-    setInteractive(false)
+    setInt(false)
     setActionTaken(true)
     resumeDemo()
   }

@@ -37,6 +37,10 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
   const onAnalysisRef = useRef(onAnalysis)
   const onStrangerFirstRef = useRef(onStrangerFirst)
 
+  // Define the functions
+  const setIsInteractive = useCallback((val) => { isInteractiveRef.current = val }, [])
+  const getIsInteractive = useCallback(() => isInteractiveRef.current, [])
+
   // Keep refs up to date so scheduleNext closure doesn't go stale
   useEffect(() => { onMessageRef.current = onMessage }, [onMessage])
   useEffect(() => { onAnalysisRef.current = onAnalysis }, [onAnalysis])
@@ -44,13 +48,12 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
 
   // Preload SDK on mount
   useEffect(() => {
+    setSdkReady(true)
     async function preload() {
       try {
         await Seraph.analyse([])
       } catch (err) {
         console.warn('Seraph SDK preload failed, falling back to rule-based:', err)
-      } finally {
-        setSdkReady(true)
       }
     }
     preload()
@@ -175,7 +178,11 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
       pausedRef.current = false
     }
     if (stoppedRef.current) return
-    if (timerRef.current) return
+    // Clear any pending timeout before scheduling the next one
+    if (timerRef.current) {
+      clearTimeout(timerRef.current)
+    }
+    timerRef.current = null
     const data = demoDataRef.current
     if (indexRef.current >= data.length) return
     scheduleNext()
@@ -224,8 +231,8 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
     resumeDemo, 
     stopDemo, 
     continueDemo,
-    setInteractive: (val) => { isInteractiveRef.current = val },
-    isInteractive: () => isInteractiveRef.current,
+    setInt: setIsInteractive,
+    isInteractive: getIsInteractive,
     CONVERSATIONS: SYNTHETIC_CONVERSATIONS 
   }
 }
