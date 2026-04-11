@@ -365,9 +365,66 @@ export function generateAndDownloadPDF(payload, derived, narrativeSummary) {
     addSpace(3);
   });
 
-  /* ── Section 7: Technical Metadata ───────────────────────────────── */
+  /* ── Section 7: Reporter's Additional Information ─────────────────── */
 
-  addSectionHeader('Section 7: Technical Metadata');
+  const ann = payload.userAnnotations;
+  if (ann && Object.values(ann).some(v => v && (Array.isArray(v) ? v.length > 0 : v.trim() !== ''))) {
+    addSectionHeader('Section 7: Additional Information — Provided by Reporter');
+    addText(
+      'The following information was provided voluntarily by the person who submitted this report. ' +
+      'All questions were optional.',
+      { size: 8, color: [100, 100, 100] },
+    );
+    addSpace(3);
+
+    if (ann.feelings?.length > 0) {
+      checkPageBreak(8);
+      doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor(15, 23, 42);
+      doc.text('How this conversation made them feel:', MARGIN, ctx.y);
+      ctx.y += LINE_HEIGHT;
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(20, 20, 20);
+      addText(ann.feelings.join(', '), { indent: 4, size: 9 });
+    }
+
+    if (ann.relationship) {
+      checkPageBreak(8);
+      doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor(15, 23, 42);
+      doc.text('Their relationship with this person:', MARGIN, ctx.y);
+      ctx.y += LINE_HEIGHT;
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(20, 20, 20);
+      addText(ann.relationship, { indent: 4, size: 9 });
+    }
+
+    if (ann.askedForSecrecy) {
+      checkPageBreak(8);
+      doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor(15, 23, 42);
+      doc.text('Were they asked to keep conversations private?', MARGIN, ctx.y);
+      ctx.y += LINE_HEIGHT;
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(20, 20, 20);
+      addText(ann.askedForSecrecy, { indent: 4, size: 9 });
+    }
+
+    if (ann.otherConcerns?.length > 0) {
+      checkPageBreak(8);
+      doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor(15, 23, 42);
+      doc.text('Other concerns they identified:', MARGIN, ctx.y);
+      ctx.y += LINE_HEIGHT;
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(20, 20, 20);
+      ann.otherConcerns.forEach(concern => addText(`• ${concern}`, { indent: 4, size: 9 }));
+    }
+
+    if (ann.additionalNote?.trim()) {
+      checkPageBreak(12);
+      addSubHeader('Additional comments from reporter');
+      addText(`"${ann.additionalNote.trim()}"`, { size: 9, color: [30, 30, 30] });
+    }
+
+    addSpace(4);
+  }
+
+  /* ── Section 8: Technical Metadata ───────────────────────────────── */
+
+  addSectionHeader('Section 8: Technical Metadata');
 
   const metaFields = [
     ['Seraph SDK Version',  '0.1.0'],
