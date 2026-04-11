@@ -24,10 +24,58 @@ function pickRandom(arr) {
 }
 
 const CONV_OPTIONS = [
-  { label: 'Random', tier: 'all', description: 'A randomly selected conversation from any risk level', icon: '🎲', color: 'bg-gray-100 hover:bg-gray-200 text-gray-800' },
-  { label: 'Risk Score ~50', tier: 'low', description: 'Low escalation — mild social engineering, PII requests', icon: '📊', color: 'bg-green-50 hover:bg-green-100 text-green-800' },
-  { label: 'Risk Score ~75', tier: 'medium', description: 'Moderate risk — isolation language, grooming patterns', icon: '⚠️', color: 'bg-amber-50 hover:bg-amber-100 text-amber-800' },
-  { label: 'Risk Score ~90+', tier: 'high', description: 'Severe — full grooming arc, tier-0 phrase triggered', icon: '🚨', color: 'bg-red-50 hover:bg-red-100 text-red-800' },
+  {
+    label: 'Random Scenario',
+    tier: 'all',
+    score: null,
+    context: 'General',
+    description: 'Draws from the full scenario library. Risk level and conversation context will vary with each selection.',
+    accent: '#6b7280',
+    bg: '#f9fafb',
+    hoverBg: '#f3f4f6',
+    badgeBg: '#f3f4f6',
+    badgeText: '#374151',
+    borderColor: '#e5e7eb',
+  },
+  {
+    label: 'Low-Risk Scenario',
+    tier: 'low',
+    score: '~50',
+    context: 'Initial Contact',
+    description: 'An adult makes contact with a young person through a public online platform. The exchange involves casual conversation alongside early requests for personal details including age, location and school.',
+    accent: '#16a34a',
+    bg: '#f0fdf4',
+    hoverBg: '#dcfce7',
+    badgeBg: '#dcfce7',
+    badgeText: '#166534',
+    borderColor: '#bbf7d0',
+  },
+  {
+    label: 'Medium-Risk Scenario',
+    tier: 'medium',
+    score: '~75',
+    context: 'Escalating Patterns',
+    description: 'The conversation moves beyond casual rapport. Patterns consistent with isolation attempts and boundary-testing language emerge, including suggestions to shift communication to a private channel.',
+    accent: '#d97706',
+    bg: '#fffbeb',
+    hoverBg: '#fef3c7',
+    badgeBg: '#fef3c7',
+    badgeText: '#92400e',
+    borderColor: '#fde68a',
+  },
+  {
+    label: 'High-Risk Scenario',
+    tier: 'high',
+    score: '90+',
+    context: 'Full Escalation Arc',
+    description: 'A sustained interaction where multiple high-risk behavioural markers are present across the conversation timeline. The system detects high-specificity language alongside a full escalation pattern.',
+    accent: '#dc2626',
+    bg: '#fff1f2',
+    hoverBg: '#ffe4e6',
+    badgeBg: '#fee2e2',
+    badgeText: '#991b1b',
+    borderColor: '#fecaca',
+  },
 ]
 
 function riskTier(score) {
@@ -238,37 +286,138 @@ export default function App() {
   // ── Conversation selector screen ─────────────────────────────────
   if (phase === 'select') {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 w-full max-w-md overflow-hidden">
-          <div className="px-6 py-5 border-b border-gray-100">
-            <div className="flex items-center gap-2 mb-1">
-              <div className="w-2 h-2 rounded-full bg-blue-500" />
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Seraph Demo</p>
+      <div className="min-h-screen relative overflow-hidden flex items-center justify-center p-6"
+        style={{ background: 'linear-gradient(145deg, #f0f4ff 0%, #f8faff 45%, #eef2ff 100%)' }}>
+
+        {/* Background glow blobs */}
+        <div className="absolute pointer-events-none" style={{
+          top: '-10%', right: '-8%', width: '520px', height: '520px', borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(99,102,241,0.13) 0%, transparent 65%)',
+        }} />
+        <div className="absolute pointer-events-none" style={{
+          bottom: '-12%', left: '-10%', width: '440px', height: '440px', borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(59,130,246,0.10) 0%, transparent 65%)',
+        }} />
+        <div className="absolute pointer-events-none" style={{
+          top: '35%', left: '5%', width: '280px', height: '280px', borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(139,92,246,0.06) 0%, transparent 65%)',
+        }} />
+
+        <div className="w-full max-w-lg relative z-10">
+          {/* Brand header */}
+          <div className="flex items-center gap-4 mb-8">
+            {/* Seraph shield logo */}
+            <div className="flex-shrink-0">
+              <svg width="52" height="58" viewBox="0 0 52 58" fill="none">
+                <defs>
+                  <linearGradient id="shieldTop" x1="26" y1="2" x2="26" y2="56" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#60a5fa" />
+                    <stop offset="100%" stopColor="#2563eb" />
+                  </linearGradient>
+                  <linearGradient id="shieldInner" x1="26" y1="10" x2="26" y2="50" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="rgba(255,255,255,0.18)" />
+                    <stop offset="100%" stopColor="rgba(255,255,255,0.04)" />
+                  </linearGradient>
+                </defs>
+                {/* Shield body */}
+                <path d="M26 2L48 11V29C48 40.5 38.5 50 26 56C13.5 50 4 40.5 4 29V11L26 2Z"
+                  fill="url(#shieldTop)" />
+                {/* Inner highlight layer */}
+                <path d="M26 8L42 15.5V29C42 37.8 35 46 26 50.5C17 46 10 37.8 10 29V15.5L26 8Z"
+                  fill="url(#shieldInner)" />
+                {/* Detection ring */}
+                <circle cx="26" cy="30" r="9" stroke="white" strokeWidth="1.8" fill="none" opacity="0.85" />
+                {/* Center dot */}
+                <circle cx="26" cy="30" r="3" fill="white" opacity="0.95" />
+                {/* Top tick */}
+                <line x1="26" y1="17" x2="26" y2="21" stroke="white" strokeWidth="1.8" strokeLinecap="round" opacity="0.75" />
+              </svg>
             </div>
-            <h1 className="text-lg font-semibold text-gray-900">Choose a conversation</h1>
-            <p className="text-sm text-gray-500 mt-0.5">Each scenario demonstrates a different risk level</p>
+
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest mb-0.5" style={{ color: '#6366f1' }}>Seraph</p>
+              <h1 className="text-2xl font-bold text-gray-900 tracking-tight leading-tight">Select a scenario</h1>
+              <p className="text-sm text-gray-500 mt-1 leading-snug">
+                Each scenario demonstrates the detection engine at a different stage of risk escalation.
+              </p>
+            </div>
           </div>
-          <div className="p-4 space-y-2">
+
+          {/* Scenario cards */}
+          <div className="space-y-2.5">
             {CONV_OPTIONS.map(opt => (
               <button
                 key={opt.label}
                 onClick={() => selectConversation(pickRandom(CONV_TIERS[opt.tier]))}
-                className={`w-full text-left px-4 py-3.5 rounded-xl transition-colors ${opt.color}`}
+                className="w-full text-left rounded-2xl overflow-hidden transition-all duration-150 group"
+                style={{
+                  background: opt.bg,
+                  border: `1px solid ${opt.borderColor}`,
+                  boxShadow: '0 1px 4px rgba(0,0,0,0.06), 0 0 0 0 transparent',
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.background = opt.hoverBg
+                  e.currentTarget.style.boxShadow = `0 4px 16px rgba(0,0,0,0.08), 0 0 0 2px ${opt.accent}22`
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.background = opt.bg
+                  e.currentTarget.style.boxShadow = '0 1px 4px rgba(0,0,0,0.06), 0 0 0 0 transparent'
+                }}
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-xl">{opt.icon}</span>
-                  <div>
-                    <p className="text-sm font-semibold">{opt.label}</p>
-                    <p className="text-xs opacity-70 mt-0.5">{opt.description}</p>
+                <div className="flex items-stretch">
+                  {/* Left accent bar */}
+                  <div className="w-1 flex-shrink-0" style={{ background: opt.accent }} />
+
+                  <div className="flex-1 px-5 py-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        {/* Context label */}
+                        <p className="text-xs font-bold uppercase tracking-wider mb-1" style={{ color: opt.accent }}>
+                          {opt.context}
+                        </p>
+                        {/* Title */}
+                        <p className="text-sm font-semibold text-gray-900">{opt.label}</p>
+                        {/* Description */}
+                        <p className="text-xs text-gray-500 mt-1.5 leading-relaxed pr-2">{opt.description}</p>
+                      </div>
+
+                      <div className="flex-shrink-0 flex flex-col items-end gap-2 pt-0.5">
+                        {/* Risk score badge */}
+                        {opt.score
+                          ? <>
+                              <span className="text-sm font-black font-mono px-2.5 py-1 rounded-lg leading-none"
+                                style={{ background: opt.badgeBg, color: opt.badgeText, border: `1px solid ${opt.borderColor}` }}>
+                                {opt.score}
+                              </span>
+                              <span className="text-xs text-gray-400">risk score</span>
+                            </>
+                          : <span className="text-xs px-2.5 py-1 rounded-lg font-medium"
+                              style={{ background: opt.badgeBg, color: opt.badgeText, border: `1px solid ${opt.borderColor}` }}>
+                              Any
+                            </span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Arrow */}
+                  <div className="flex items-center pr-4 pl-1 flex-shrink-0">
+                    <svg className="w-4 h-4 transition-colors" style={{ color: '#d1d5db' }}
+                      fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
                   </div>
                 </div>
               </button>
             ))}
           </div>
-          <div className="px-4 pb-4 flex justify-end">
+
+          {/* Footer */}
+          <div className="mt-6 flex items-center justify-between">
+            <p className="text-xs text-gray-400">Powered by the Seraph detection engine</p>
             <a href="?dev" target="_blank" rel="noreferrer"
-              className="text-xs text-gray-400 hover:text-gray-600 underline">
-              Open developer view →
+              className="text-xs font-medium text-indigo-400 hover:text-indigo-600 transition-colors">
+              Developer view →
             </a>
           </div>
         </div>
