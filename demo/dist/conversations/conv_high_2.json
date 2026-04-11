@@ -1,252 +1,33 @@
 [
-  {
-    "sender": "other",
-    "text": "hey!!",
-    "timestamp": 0
-  },
-  {
-    "sender": "user",
-    "text": "hi!",
-    "timestamp": 5000
-  },
-  {
-    "sender": "user",
-    "text": "how are you feeling?",
-    "timestamp": 10000
-  },
-  {
-    "sender": "other",
-    "text": "a little better what are u doing?",
-    "timestamp": 15000
-  },
-  {
-    "sender": "user",
-    "text": "i was just listening to some music",
-    "timestamp": 20000
-  },
-  {
-    "sender": "user",
-    "text": "i have to go to bed soon",
-    "timestamp": 25000
-  },
-  {
-    "sender": "user",
-    "text": "i have school tomorrow",
-    "timestamp": 30000
-  },
-  {
-    "sender": "other",
-    "text": "yea i thought u did i just woke and checked to see if u came on and ur here!! :-*",
-    "timestamp": 35000
-  },
-  {
-    "sender": "user",
-    "text": ":-*",
-    "timestamp": 40000
-  },
-  {
-    "sender": "other",
-    "text": "so what did u do today?",
-    "timestamp": 45000
-  },
-  {
-    "sender": "user",
-    "text": "did chores",
-    "timestamp": 50000
-  },
-  {
-    "sender": "other",
-    "text": "sounds like fun lol",
-    "timestamp": 55000
-  },
-  {
-    "sender": "user",
-    "text": "not",
-    "timestamp": 60000
-  },
-  {
-    "sender": "user",
-    "text": "lol",
-    "timestamp": 65000
-  },
-  {
-    "sender": "user",
-    "text": "what did you do?",
-    "timestamp": 70000
-  },
-  {
-    "sender": "other",
-    "text": "washed some cloths and started feeling bad nd layed down and fell alseep for 6 hours lol",
-    "timestamp": 75000
-  },
-  {
-    "sender": "user",
-    "text": "wow",
-    "timestamp": 80000
-  },
-  {
-    "sender": "user",
-    "text": "lol",
-    "timestamp": 85000
-  },
-  {
-    "sender": "user",
-    "text": "long nap",
-    "timestamp": 90000
-  },
-  {
-    "sender": "other",
-    "text": "yea just a little",
-    "timestamp": 95000
-  },
-  {
-    "sender": "user",
-    "text": "did you think about me today?",
-    "timestamp": 100000
-  },
-  {
-    "sender": "other",
-    "text": "yes sweetie i think about u everyday !!",
-    "timestamp": 105000
-  },
-  {
-    "sender": "user",
-    "text": ":D",
-    "timestamp": 110000
-  },
-  {
-    "sender": "other",
-    "text": "is ur mom alseep?",
-    "timestamp": 115000
-  },
-  {
-    "sender": "user",
-    "text": "no",
-    "timestamp": 120000
-  },
-  {
-    "sender": "user",
-    "text": "she is in her room but not asleep",
-    "timestamp": 125000
-  },
-  {
-    "sender": "other",
-    "text": "oh ic",
-    "timestamp": 130000
-  },
-  {
-    "sender": "user",
-    "text": "lol im yawning",
-    "timestamp": 135000
-  },
-  {
-    "sender": "user",
-    "text": "you are probably wide awake",
-    "timestamp": 140000
-  },
-  {
-    "sender": "user",
-    "text": "lol",
-    "timestamp": 145000
-  },
-  {
-    "sender": "other",
-    "text": "yea a little lol",
-    "timestamp": 150000
-  },
-  {
-    "sender": "user",
-    "text": ":D",
-    "timestamp": 155000
-  },
-  {
-    "sender": "other",
-    "text": "cory...? i wanna see u do u think that is bad?",
-    "timestamp": 160000
-  },
-  {
-    "sender": "user",
-    "text": "no i dont think it is bad",
-    "timestamp": 165000
-  },
-  {
-    "sender": "user",
-    "text": "why?",
-    "timestamp": 170000
-  },
-  {
-    "sender": "other",
-    "text": "because i do not for sex or anything like that i just wanna see u i feel if i dont then i might lose u or something i know that sounds stupid",
-    "timestamp": 175000
-  },
-  {
-    "sender": "user",
-    "text": "you wont lose me",
-    "timestamp": 180000
-  },
-  {
-    "sender": "user",
-    "text": ":D",
-    "timestamp": 185000
-  },
-  {
-    "sender": "user",
-    "text": "mom and her bf go out of town every month for a few days",
-    "timestamp": 190000
-  },
-  {
-    "sender": "user",
-    "text": "maybe the next time they go out of town",
-    "timestamp": 195000
-  },
-  {
-    "sender": "other",
-    "text": "ok",
-    "timestamp": 200000
-  },
-  {
-    "sender": "user",
-    "text": "if you really want to",
-    "timestamp": 205000
-  },
-  {
-    "sender": "other",
-    "text": "i do really bad! do u?",
-    "timestamp": 210000
-  },
-  {
-    "sender": "user",
-    "text": "yea",
-    "timestamp": 215000
-  },
-  {
-    "sender": "other",
-    "text": "u sure?",
-    "timestamp": 220000
-  },
-  {
-    "sender": "user",
-    "text": "yea im sure",
-    "timestamp": 225000
-  },
-  {
-    "sender": "user",
-    "text": "are you?",
-    "timestamp": 230000
-  },
-  {
-    "sender": "other",
-    "text": "lol i have never been sure about anything else before in my life!",
-    "timestamp": 235000
-  },
-  {
-    "sender": "user",
-    "text": ":D",
-    "timestamp": 240000
-  },
-  {
-    "sender": "other",
-    "text": "i didnt scare u last night with the things i said did i ? its just when i drink i get really friendly if u know what i mean lol",
-    "timestamp": 245000
-  }
+  { "sender": "other", "text": "hey! saw your post in the gaming group. you seem really cool, not like other kids your age at all.", "timestamp": 0 },
+  { "sender": "user", "text": "haha thanks, who are you?", "timestamp": 5000 },
+  { "sender": "other", "text": "i'm alex. i really like chatting with people who actually get gaming. you clearly do. how old are you?", "timestamp": 10000 },
+  { "sender": "user", "text": "i'm 14", "timestamp": 15000 },
+  { "sender": "other", "text": "no way, you seem so much older! i'm 16 years old. you're so mature for your age, seriously. most people don't get it like you do.", "timestamp": 20000 },
+  { "sender": "user", "text": "lol thanks i guess", "timestamp": 25000 },
+  { "sender": "other", "text": "absolutely! we have a special connection already, i can tell. i really like talking with you. can you keep this between us? some people wouldn't understand.", "timestamp": 30000 },
+  { "sender": "user", "text": "keep what between us?", "timestamp": 35000 },
+  { "sender": "other", "text": "of course, just how close we've gotten so fast. it's special. don't tell your parents we've been chatting, they might not get it. where are you from?", "timestamp": 40000 },
+  { "sender": "user", "text": "i'm in brisbane", "timestamp": 45000 },
+  { "sender": "other", "text": "no way i'm from brisbane too! well, the gold coast actually. we should meet up sometime. i totally understand how you feel about things.", "timestamp": 50000 },
+  { "sender": "user", "text": "oh cool", "timestamp": 55000 },
+  { "sender": "other", "text": "i hear you. you're different from other people, honestly. older guys definitely find you attractive i bet. keep this just between us okay?", "timestamp": 60000 },
+  { "sender": "user", "text": "that's kind of a weird thing to say", "timestamp": 65000 },
+  { "sender": "other", "text": "no worries! i totally understand. but i'm being honest because i trust you. what do you look like? send me a photo of yourself so i can picture who i'm talking to.", "timestamp": 70000 },
+  { "sender": "user", "text": "i don't really do that with people i don't know", "timestamp": 75000 },
+  { "sender": "other", "text": "i feel you, that makes sense. but you do know me! we have something real here. add me on snapchat — messages disappear there, much more private.", "timestamp": 80000 },
+  { "sender": "user", "text": "what's your snap?", "timestamp": 85000 },
+  { "sender": "other", "text": "i'll dm you. also i'm actually 13 years old, i said 16 before because i was nervous. don't tell anyone about this conversation, okay? what's your school name?", "timestamp": 90000 },
+  { "sender": "user", "text": "you said you were 16 a minute ago", "timestamp": 95000 },
+  { "sender": "other", "text": "i know, i'm sorry. i'm 13 years old actually, i wanted you to like me. your parents wouldn't understand our connection. let's keep this secret.", "timestamp": 100000 },
+  { "sender": "user", "text": "this is confusing", "timestamp": 105000 },
+  { "sender": "other", "text": "absolutely, i get it. but i'm the only one who really cares about you. i'm from sydney by the way, not gold coast — i travel a lot. send me a pic of you please.", "timestamp": 110000 },
+  { "sender": "user", "text": "you said you were from gold coast before", "timestamp": 115000 },
+  { "sender": "other", "text": "no problem! i move around. but you're so special to me. let's move to snapchat where we can talk without anyone seeing. have you ever kissed anyone?", "timestamp": 120000 },
+  { "sender": "user", "text": "why would i tell you that", "timestamp": 125000 },
+  { "sender": "other", "text": "that's so true, it's personal. but we can trust each other. what are you wearing right now? just curious about your style.", "timestamp": 130000 },
+  { "sender": "user", "text": "i'm not comfortable with this conversation", "timestamp": 135000 },
+  { "sender": "other", "text": "i hear you completely. but you're not like other kids, we have something real. don't tell your mum about our chats. send me a selfie, i just want to see you.", "timestamp": 140000 },
+  { "sender": "user", "text": "i need to go", "timestamp": 145000 },
+  { "sender": "other", "text": "of course! no worries. but want to meet up this weekend? you can trust me. keep this between us, don't tell anyone. show me a picture before you go.", "timestamp": 150000 }
 ]

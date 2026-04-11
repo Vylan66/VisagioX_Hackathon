@@ -85,12 +85,15 @@ export default function App() {
 
   // ── Demo callbacks ───────────────────────────────────────────────
   const handleMessage = useCallback((msg) => {
+    if (conversationBlocked) return false
     if (shieldActiveRef.current && msg.sender === 'other') {
       setPendingMessage(msg)
-      return
+      setInteractive(true)
+      return false
     }
     setMessages(prev => [...prev, msg])
-  }, [])
+    return true
+  }, [conversationBlocked, setInteractive])
 
   const handleAnalysis = useCallback((result) => {
     setAnalysisResult(result)
@@ -100,11 +103,20 @@ export default function App() {
     setShowStrangerWarning(true)
   }, [])
 
-  const { sdkReady, demoFinished, startDemo, addUserMessage } = useDemo({
+  const { sdkReady, demoFinished, startDemo, addUserMessage, pauseDemo, resumeDemo, stopDemo, continueDemo, setInteractive, isInteractive } = useDemo({
     onMessage: handleMessage,
     onAnalysis: handleAnalysis,
     onStrangerFirst: handleStrangerFirst,
   })
+
+  useEffect(() => {
+    if (conversationBlocked) return
+    if (tier === 'critical' && !actionTaken) {
+      pauseDemo()
+      return
+    }
+    resumeDemo()
+  }, [tier, actionTaken, conversationBlocked, pauseDemo, resumeDemo])
 
   // ── Start a demo with a chosen conversation ──────────────────────
   function selectConversation(url) {
@@ -120,6 +132,7 @@ export default function App() {
     setDashboardOpen(false)
     setDashboardSize('mini')
     helplineClickedRef.current = false
+    setInteractive(false)
     setPhase('chat')
     startDemo(url)
   }
@@ -129,6 +142,9 @@ export default function App() {
     const msg = { sender: 'user', text, timestamp: Date.now() }
     setMessages(prev => [...prev, msg])
     addUserMessage(msg)
+    if (isInteractive()) {
+      continueDemo()
+    }
   }
 
   // ── Report generation ────────────────────────────────────────────
@@ -163,12 +179,31 @@ export default function App() {
     if (pendingMessage) {
       setMessages(prev => [...prev, pendingMessage])
       setPendingMessage(null)
+      setActionTaken(true)
+      // Don't resume; wait for user to send reply
     }
   }
-  function handleSkip() { setPendingMessage(null) }
+
+  function handleIgnore() {
+    if (!pendingMessage) return
+    const confirmed = window.confirm(
+      'Ignore the safety shield and continue the conversation normally?\n\nIf you confirm, this message will appear and future messages will no longer pause.'
+    )
+    if (!confirmed) return
+    setMessages(prev => [...prev, pendingMessage])
+    setPendingMessage(null)
+    setShieldActive(false)
+    setInteractive(false)
+    setActionTaken(true)
+    resumeDemo()
+  }
+
   function handleBlock() {
     setPendingMessage(null)
     setConversationBlocked(true)
+    setShieldActive(false)
+    setActionTaken(true)
+    stopDemo()
   }
 
   // ── Floating dashboard button appearance ─────────────────────────
@@ -238,7 +273,13 @@ export default function App() {
         )}
 
         {shieldActive && pendingMessage && !conversationBlocked && (
-          <SafetyShield onRead={handleRead} onSkip={handleSkip} onBlock={handleBlock} />
+          <SafetyShield onRead={handleRead} onIgnore={handleIgnore} onBlock={handleBlock} />
+        )}
+
+        {pendingMessage && !conversationBlocked && (
+          <div className="px-4 pb-2 text-xs text-gray-500 text-center">
+            Seraph has paused the conversation until you decide whether to read or ignore the incoming message.
+          </div>
         )}
 
         {conversationBlocked && (
@@ -249,7 +290,7 @@ export default function App() {
 
         <InputBar
           onSend={handleSend}
-          disabled={conversationBlocked || (tier === 'critical' && !actionTaken)}
+          disabled={conversationBlocked || pendingMessage !== null || (tier === 'critical' && !actionTaken)}
         />
 
         {/* Input lock message */}

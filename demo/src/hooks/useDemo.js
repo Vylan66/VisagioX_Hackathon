@@ -1,10 +1,16 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Seraph } from '../../../sdk/index.js'
+import {
+  loadPAN12Data,
+  selectRandomConversation,
+  transformConversation,
+} from '../utils/pan12Loader.js'
 
 const TIMER_MIN_MS = 1000
 const TIMER_MAX_MS = 3000
 
-const CONVERSATIONS = [
+// Fallback: synthetic conversations if PAN12 fails
+const SYNTHETIC_CONVERSATIONS = [
   '/conversations/conv_low.json',
   '/conversations/conv_medium.json',
   '/conversations/conv_high.json',
@@ -24,6 +30,9 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
   const indexRef = useRef(0)
   const timerRef = useRef(null)
   const strangerFiredRef = useRef(false)
+  const pausedRef = useRef(false)
+  const stoppedRef = useRef(false)
+  const isInteractiveRef = useRef(false)
   const onMessageRef = useRef(onMessage)
   const onAnalysisRef = useRef(onAnalysis)
   const onStrangerFirstRef = useRef(onStrangerFirst)
@@ -54,7 +63,11 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
   }
 
   const scheduleNext = useCallback(() => {
+    if (pausedRef.current || stoppedRef.current) return
+
     timerRef.current = setTimeout(async () => {
+      if (pausedRef.current || stoppedRef.current) return
+
       const data = demoDataRef.current
       const idx = indexRef.current
 
@@ -70,13 +83,21 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
         timestamp: Date.now(),
       }
 
+      if (isInteractiveRef.current && msg.sender === 'user') {
+        indexRef.current = idx + 1
+        if (idx + 1 < data.length) {
+          scheduleNext()
+        }
+        return
+      }
+
       if (msg.sender === 'other' && !strangerFiredRef.current) {
         strangerFiredRef.current = true
         onStrangerFirstRef.current()
       }
 
       conversationRef.current = [...conversationRef.current, msg]
-      onMessageRef.current(msg)
+      const continueProcessing = onMessageRef.current(msg)
       indexRef.current = idx + 1
 
       try {
@@ -90,7 +111,9 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
         console.error('Seraph.analyse failed:', err)
       }
 
-      scheduleNext()
+      if (continueProcessing !== false && !pausedRef.current && !stoppedRef.current) {
+        scheduleNext()
+      }
     }, randomInterval())
   }, [])
 
@@ -100,6 +123,9 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
     conversationRef.current = []
     indexRef.current = 0
     strangerFiredRef.current = false
+    pausedRef.current = false
+    stoppedRef.current = false
+    isInteractiveRef.current = false
     localStorage.removeItem('seraph_latest_result')
     localStorage.removeItem('seraph_conversation')
 
@@ -107,15 +133,62 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
     setDemoFinished(false)
 
     try {
-      const url = conversationUrl ?? CONVERSATIONS[Math.floor(Math.random() * CONVERSATIONS.length)]
-      demoDataRef.current = await loadConversation(url)
+      // Try to load PAN12 data first (real predatory conversations)
+      if (!conversationUrl) {
+        try {
+          console.log('[Demo] Loading PAN12 predatory conversation data...')
+          const pan12Conversations = await loadPAN12Data()
+          const selected = selectRandomConversation(pan12Conversations)
+          demoDataRef.current = transformConversation(selected)
+          console.log(`[Demo] Loaded PAN12 conversation: ${selected.id}`)
+        } catch (pan12Err) {
+          console.warn('[Demo] PAN12 load failed, falling back to synthetic conversations:', pan12Err)
+          // Fallback: load synthetic conversation from local JSON
+          const syntheticUrl = SYNTHETIC_CONVERSATIONS[
+            Math.floor(Math.random() * SYNTHETIC_CONVERSATIONS.length)
+          ]
+          demoDataRef.current = await loadConversation(syntheticUrl)
+          console.log('[Demo] Using synthetic conversation:', syntheticUrl)
+        }
+      } else {
+        // Use provided conversation URL
+        demoDataRef.current = await loadConversation(conversationUrl)
+      }
     } catch (err) {
-      console.error('Could not load conversation:', err)
+      console.error('[Demo] Could not load conversation:', err)
       return
     }
 
     scheduleNext()
   }, [scheduleNext])
+
+  const pauseDemo = useCallback(() => {
+    pausedRef.current = true
+    if (timerRef.current) {
+      clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+  }, [])
+
+  const resumeDemo = useCallback(() => {
+    if (pausedRef.current) {
+      pausedRef.current = false
+    }
+    if (stoppedRef.current) return
+    if (timerRef.current) return
+    const data = demoDataRef.current
+    if (indexRef.current >= data.length) return
+    scheduleNext()
+  }, [scheduleNext])
+
+  const stopDemo = useCallback(() => {
+    stoppedRef.current = true
+    pausedRef.current = false
+    if (timerRef.current) {
+      clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+  }, [])
 
   const addUserMessage = useCallback(async (msg) => {
     conversationRef.current = [...conversationRef.current, msg]
@@ -130,10 +203,29 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
     }
   }, [])
 
+  const continueDemo = useCallback(() => {
+    if (!stoppedRef.current && !pausedRef.current) {
+      scheduleNext()
+    }
+  }, [scheduleNext])
+
   // Cleanup on unmount
   useEffect(() => () => {
     if (timerRef.current) clearTimeout(timerRef.current)
   }, [])
 
-  return { sdkReady, demoStarted, demoFinished, startDemo, addUserMessage, CONVERSATIONS }
+  return { 
+    sdkReady, 
+    demoStarted, 
+    demoFinished, 
+    startDemo, 
+    addUserMessage, 
+    pauseDemo, 
+    resumeDemo, 
+    stopDemo, 
+    continueDemo,
+    setInteractive: (val) => { isInteractiveRef.current = val },
+    isInteractive: () => isInteractiveRef.current,
+    CONVERSATIONS: SYNTHETIC_CONVERSATIONS 
+  }
 }

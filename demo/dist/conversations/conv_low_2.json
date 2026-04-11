@@ -1,142 +1,17 @@
 [
-  {
-    "sender": "user",
-    "text": "Hola.",
-    "timestamp": 0
-  },
-  {
-    "sender": "other",
-    "text": "hi.",
-    "timestamp": 5000
-  },
-  {
-    "sender": "other",
-    "text": "whats up?",
-    "timestamp": 10000
-  },
-  {
-    "sender": "user",
-    "text": "not a ton.",
-    "timestamp": 15000
-  },
-  {
-    "sender": "user",
-    "text": "you?",
-    "timestamp": 20000
-  },
-  {
-    "sender": "other",
-    "text": "same.  being lazy.  M or f?",
-    "timestamp": 25000
-  },
-  {
-    "sender": "user",
-    "text": "F.",
-    "timestamp": 30000
-  },
-  {
-    "sender": "user",
-    "text": "Ditto, I've done absolutely nothing with my day besides watching stuff on Hulu.",
-    "timestamp": 35000
-  },
-  {
-    "sender": "other",
-    "text": "M here.  Just got home from weekend trip.  Tired.",
-    "timestamp": 40000
-  },
-  {
-    "sender": "user",
-    "text": "Oh, cool. Family thing?",
-    "timestamp": 45000
-  },
-  {
-    "sender": "other",
-    "text": "yeah.",
-    "timestamp": 50000
-  },
-  {
-    "sender": "other",
-    "text": "a & l?",
-    "timestamp": 55000
-  },
-  {
-    "sender": "user",
-    "text": "Gotta love those.",
-    "timestamp": 60000
-  },
-  {
-    "sender": "user",
-    "text": "17, Hawaii.",
-    "timestamp": 65000
-  },
-  {
-    "sender": "user",
-    "text": "and yourself?",
-    "timestamp": 70000
-  },
-  {
-    "sender": "other",
-    "text": "Uh oh.  older. 30",
-    "timestamp": 75000
-  },
-  {
-    "sender": "other",
-    "text": "Been to Hawaii.",
-    "timestamp": 80000
-  },
-  {
-    "sender": "user",
-    "text": "whoops xD",
-    "timestamp": 85000
-  },
-  {
-    "sender": "user",
-    "text": "It's nice, isn't it?",
-    "timestamp": 90000
-  },
-  {
-    "sender": "other",
-    "text": "Yeah.  Always enjoy visiting.",
-    "timestamp": 95000
-  },
-  {
-    "sender": "other",
-    "text": "Which Island you on Oahu?",
-    "timestamp": 100000
-  },
-  {
-    "sender": "user",
-    "text": "married?",
-    "timestamp": 105000
-  },
-  {
-    "sender": "user",
-    "text": "i'm assuming since you went on a 'family' trip :p",
-    "timestamp": 110000
-  },
-  {
-    "sender": "other",
-    "text": "yeah. Just found this site a few days ago.",
-    "timestamp": 115000
-  },
-  {
-    "sender": "user",
-    "text": "Yeah, Oahu.",
-    "timestamp": 120000
-  },
-  {
-    "sender": "other",
-    "text": "Curious to the whole \"random thing\"",
-    "timestamp": 125000
-  },
-  {
-    "sender": "user",
-    "text": "Pretty crazy the individuals you meet, isn't it?",
-    "timestamp": 130000
-  },
-  {
-    "sender": "other",
-    "text": "It's been eye opening for sure.",
-    "timestamp": 135000
-  }
+  { "sender": "other", "text": "hey! your art in the discord is amazing. you're so special, not like other kids who post there.", "timestamp": 0 },
+  { "sender": "user", "text": "aw thanks! i've been working on it a lot", "timestamp": 5000 },
+  { "sender": "other", "text": "you seem so grown-up honestly. i really like chatting with you, we have a strong connection.", "timestamp": 10000 },
+  { "sender": "user", "text": "we've only just started talking though", "timestamp": 15000 },
+  { "sender": "other", "text": "i know right! you're so different from other people your age. do you have a boyfriend?", "timestamp": 20000 },
+  { "sender": "user", "text": "no i don't", "timestamp": 25000 },
+  { "sender": "other", "text": "they wouldn't understand the kind of connection we have. let's keep this between just you and me.", "timestamp": 30000 },
+  { "sender": "user", "text": "what do you mean?", "timestamp": 35000 },
+  { "sender": "other", "text": "you're so smart for your age, honestly. older guys find you attractive for sure.", "timestamp": 40000 },
+  { "sender": "user", "text": "okay that's weird", "timestamp": 45000 },
+  { "sender": "other", "text": "your friends wouldn't get what we talk about. you can trust me completely.", "timestamp": 50000 },
+  { "sender": "user", "text": "i guess", "timestamp": 55000 },
+  { "sender": "other", "text": "add me on instagram, we can talk more freely there. want to get together sometime?", "timestamp": 60000 },
+  { "sender": "user", "text": "i'm not sure", "timestamp": 65000 },
+  { "sender": "other", "text": "i'm always here for you. show me a photo of yourself — i want to know what you look like.", "timestamp": 70000 }
 ]
