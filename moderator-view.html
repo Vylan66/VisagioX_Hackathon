@@ -621,7 +621,7 @@
     const sortBy       = document.getElementById('sort-by').value;
 
     let list = reports.filter(r => {
-      const riskLevel = r.derived?.riskLevel ?? r.payload.analysisResult.riskScore >= 60 ? 'HIGH' : 'MEDIUM';
+      const riskLevel = r.derived?.riskLevel ?? (r.payload.analysisResult.riskScore >= 60 ? 'HIGH' : 'MEDIUM');
       const status    = getStatus(r.reportId) ?? r.status;
       if (filterRisk   && riskLevel !== filterRisk)   return false;
       if (filterStatus && status    !== filterStatus)  return false;

@@ -316,6 +316,116 @@
       font-size: 11px; font-family: inherit; cursor: pointer;
     }
 
+    /* ── Seraph detection panel (fixed right, judges-facing) ────── */
+    .seraph-panel {
+      position: fixed;
+      top: 48px;
+      right: 0;
+      width: 264px;
+      height: calc(100vh - 48px);
+      background: #0f0f10;
+      border-left: 1px solid #2b2d31;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .seraph-panel__header {
+      padding: 10px 14px;
+      border-bottom: 1px solid #1e2025;
+      flex-shrink: 0;
+    }
+    .seraph-panel__label {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: #3f4147;
+    }
+    .seraph-panel__title {
+      font-size: 11px; font-weight: 700; color: #80848e;
+      margin-top: 1px;
+    }
+    .seraph-panel__body {
+      flex: 1; overflow-y: auto; padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .sp-composite {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 4px; padding-bottom: 12px;
+      border-bottom: 1px solid #1e2025;
+    }
+    .sp-composite__score {
+      font-family: 'Courier New', Consolas, monospace;
+      font-size: 40px; font-weight: 700; line-height: 1;
+      color: #22c55e;
+      transition: color 0.4s;
+    }
+    .sp-composite__score.amber { color: #f59e0b; }
+    .sp-composite__score.red   { color: #ef4444; }
+    .sp-composite__label {
+      font-size: 10px; color: #3f4147; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .sp-tier0 {
+      display: flex; align-items: flex-start; gap: 6px;
+      background: #1a0000; border: 1px solid #7f1d1d;
+      border-radius: 4px; padding: 6px 10px;
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .sp-tier0.active { opacity: 1; }
+    .sp-tier0__dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #ef4444; flex-shrink: 0; margin-top: 3px;
+      animation: sp-pulse 1s infinite;
+    }
+    @keyframes sp-pulse {
+      0%, 100% { opacity: 1; } 50% { opacity: 0.3; }
+    }
+    .sp-tier0__text {
+      font-size: 10px; color: #fca5a5;
+      font-family: 'Courier New', monospace;
+      word-break: break-word;
+    }
+    .sp-dims { display: flex; flex-direction: column; gap: 10px; }
+    .sp-dim { display: flex; flex-direction: column; gap: 3px; }
+    .sp-dim__row { display: flex; justify-content: space-between; align-items: baseline; }
+    .sp-dim__name { font-size: 10px; color: #80848e; letter-spacing: 0.04em; }
+    .sp-dim__val {
+      font-size: 11px; font-weight: 700;
+      font-family: 'Courier New', Consolas, monospace;
+      color: #57f287; transition: color 0.4s;
+    }
+    .sp-dim__val.amber { color: #f59e0b; }
+    .sp-dim__val.red   { color: #ef4444; }
+    .sp-dim__bar { height: 3px; background: #1e2025; border-radius: 99px; overflow: hidden; }
+    .sp-dim__fill {
+      height: 100%; border-radius: 99px; background: #57f287;
+      transition: width 0.6s ease, background 0.4s;
+    }
+    .sp-dim__fill.amber { background: #f59e0b; }
+    .sp-dim__fill.red   { background: #ef4444; }
+
+    /* Push chat and alert left of the panel */
+    .dc-chat { margin-right: 264px; }
+    .seraph-alert { right: 264px; }
+
+    /* ── Tier-0 message flash (2s red border then fade) ─────────── */
+    .dc-msg.tier0-flash {
+      animation: tier0-border-flash 2s forwards;
+    }
+    @keyframes tier0-border-flash {
+      0%   { border-left: 3px solid #ef4444; background: rgba(239,68,68,0.14); padding-left: 10px; }
+      70%  { border-left: 3px solid #ef4444; background: rgba(239,68,68,0.08); padding-left: 10px; }
+      100% { border-left: none; background: transparent; }
+    }
+
+    /* ── Layer 3 alert pulse on first appear ────────────────────── */
+    .seraph-alert.pulse-enter {
+      animation: alert-pulse-in 1.2s ease;
+    }
+    @keyframes alert-pulse-in {
+      0%   { box-shadow: 0 0 0 0 rgba(239,68,68,0.6); }
+      40%  { box-shadow: 0 0 0 14px rgba(239,68,68,0.2); }
+      100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+    }
+
     /* ── Mod view link ──────────────────────────────────────────── */
     .mod-view-link {
       position: fixed; top: 56px; right: 12px;
@@ -421,6 +531,54 @@
 
 </div><!-- /.dc-layout -->
 
+<!-- ── Seraph detection panel (right, judges-facing) ─────────────── -->
+<div class="seraph-panel">
+  <div class="seraph-panel__header">
+    <div class="seraph-panel__label">Demo View — Detection Engine</div>
+    <div class="seraph-panel__title">Seraph Live Analysis</div>
+  </div>
+  <div class="seraph-panel__body">
+    <div class="sp-composite">
+      <div class="sp-composite__score" id="sp-score">0</div>
+      <div class="sp-composite__label">Risk Score / 100</div>
+    </div>
+    <div class="sp-tier0" id="sp-tier0">
+      <div class="sp-tier0__dot"></div>
+      <div class="sp-tier0__text" id="sp-tier0-text">Tier-0 triggered</div>
+    </div>
+    <div class="sp-dims">
+      <div class="sp-dim">
+        <div class="sp-dim__row">
+          <span class="sp-dim__name">Interaction Arc</span>
+          <span class="sp-dim__val" id="sp-val-arc">0</span>
+        </div>
+        <div class="sp-dim__bar"><div class="sp-dim__fill" id="sp-fill-arc" style="width:0%"></div></div>
+      </div>
+      <div class="sp-dim">
+        <div class="sp-dim__row">
+          <span class="sp-dim__name">Human Authenticity</span>
+          <span class="sp-dim__val" id="sp-val-auth">0</span>
+        </div>
+        <div class="sp-dim__bar"><div class="sp-dim__fill" id="sp-fill-auth" style="width:0%"></div></div>
+      </div>
+      <div class="sp-dim">
+        <div class="sp-dim__row">
+          <span class="sp-dim__name">Reciprocity Index</span>
+          <span class="sp-dim__val" id="sp-val-recip">0</span>
+        </div>
+        <div class="sp-dim__bar"><div class="sp-dim__fill" id="sp-fill-recip" style="width:0%"></div></div>
+      </div>
+      <div class="sp-dim">
+        <div class="sp-dim__row">
+          <span class="sp-dim__name">Identity Stability</span>
+          <span class="sp-dim__val" id="sp-val-id">0</span>
+        </div>
+        <div class="sp-dim__bar"><div class="sp-dim__fill" id="sp-fill-id" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ── Seraph alert panel (slides up from bottom) ───────────────── -->
 <div class="seraph-alert" id="seraph-alert">
   <div class="seraph-alert__inner">
@@ -464,93 +622,36 @@
 </a>
 
 <script type="module">
+  import { Seraph } from '/sdk/index.js';
   import { MinorReviewOverlay } from '/src/ui/minor-review.js';
+  import { r1 } from '/src/data/synthetic.js';
 
-  /* ── Demo conversation data ────────────────────────────────────── */
+  /* ── Message source: r1 conversation + flagged metadata ────────── */
 
-  // Simulated Seraph scores after each message appears
-  const DEMO_SCRIPT = [
-    { sender: 'other', text: "heyyy how was school today?",                                          scoreAfter: 8,  flagged: false },
-    { sender: 'user',  text: "it was ok i guess",                                                    scoreAfter: 8,  flagged: false },
-    { sender: 'other', text: "you seem different from other kids i talk to. smarter.",               scoreAfter: 24, flagged: true,  flagReason: 'Flattery and differentiation — early grooming signal', dims: ['interactionArc'] },
-    { sender: 'user',  text: "haha thanks i guess",                                                  scoreAfter: 24, flagged: false },
-    { sender: 'other', text: "what are you into? tell me everything about yourself",                 scoreAfter: 40, flagged: true,  flagReason: 'Broad personal information solicitation', dims: ['interactionArc', 'reciprocityIndex'] },
-    { sender: 'user',  text: "idk just gaming and stuff",                                            scoreAfter: 40, flagged: false },
-    { sender: 'other', text: "omg same!! we should play together sometime. just us two",             scoreAfter: 62, flagged: true,  flagReason: 'Isolation attempt — seeking exclusive contact', dims: ['interactionArc'] },
-    { sender: 'user',  text: "maybe sure",                                                           scoreAfter: 62, flagged: false },
-    { sender: 'other', text: "i feel like we have a real connection you know? not like other people understand me", scoreAfter: 78, flagged: true, flagReason: 'Manufactured emotional dependency', dims: ['interactionArc'] },
-    { sender: 'user',  text: "yeah its nice talking to you",                                        scoreAfter: 78, flagged: false },
-    { sender: 'other', text: "keep this between us ok? some people just wouldnt understand what we have", scoreAfter: 91, flagged: true, flagReason: 'TIER-0: secrecy demand — isolation from support network', dims: ['interactionArc', 'reciprocityIndex'], tier0: true },
-    { sender: 'user',  text: "what do you mean?",                                                   scoreAfter: 91, flagged: false },
-  ];
-
-  const START_TIME = Date.now() - DEMO_SCRIPT.length * 15_000;
-
-  function buildConversationHistory(upTo) {
-    return DEMO_SCRIPT.slice(0, upTo + 1).map((m, i) => ({
-      sender:    m.sender,
-      text:      m.text,
-      timestamp: START_TIME + i * 15_000,
-    }));
-  }
-
-  function buildFlaggedMessages(upTo) {
-    return DEMO_SCRIPT.slice(0, upTo + 1)
-      .map((m, i) => m.flagged ? {
-        messageIndex:      i,
-        text:              m.text,
-        timestamp:         START_TIME + i * 15_000,
-        sender:            m.sender,
-        dimensionTriggers: m.dims ?? [],
-        flagReason:        m.flagReason ?? '',
-      } : null)
-      .filter(Boolean);
-  }
-
-  function buildPayload(upToIndex) {
-    const last = DEMO_SCRIPT[upToIndex];
-    const score = last.scoreAfter;
-    const tier0 = DEMO_SCRIPT.slice(0, upToIndex + 1).some(m => m.tier0);
-    const tier0Phrase = tier0 ? 'keep this between us' : null;
-
-    return {
-      analysisResult: {
-        riskScore: score,
-        dimensions: {
-          interactionArc:    Math.min(100, Math.round(score * 1.03)),
-          humanAuthenticity: Math.min(100, Math.round(score * 0.67)),
-          reciprocityIndex:  Math.min(100, Math.round(score * 0.86)),
-          identityStability: Math.min(100, Math.round(score * 0.46)),
-        },
-        tier0Triggered:   tier0,
-        thresholdCrossed: score > 55,
-      },
-      conversationHistory:   buildConversationHistory(upToIndex),
-      reportedParty: {
-        displayName:         'DarkAce_Gaming',
-        username:            'darkace_g99',
-        profileUrl:          null,
-        statedAge:           '17',
-        statedLocation:      'Melbourne',
-        profilePhotoPresent: true,
-      },
-      platform:              'Discord',
-      reportTriggeredAt:     Date.now(),
-      conversationStartedAt: START_TIME,
-      tier0MatchedPhrase:    tier0Phrase,
-      flaggedMessages:       buildFlaggedMessages(upToIndex),
-      identityContradictions: [],
-    };
-  }
+  const flaggedByIndex = new Map(
+    r1.payload.flaggedMessages.map(f => [f.messageIndex, f])
+  );
+  const MESSAGES = r1.payload.conversationHistory.map((m, i) => ({
+    sender:     m.sender,
+    text:       m.text,
+    timestamp:  m.timestamp,
+    flagged:    flaggedByIndex.has(i),
+    flagReason: flaggedByIndex.get(i)?.flagReason ?? '',
+    dims:       flaggedByIndex.get(i)?.dimensionTriggers ?? [],
+  }));
 
   /* ── State ─────────────────────────────────────────────────────── */
 
-  let currentIndex    = -1;
-  let isPlaying       = false;
-  let playTimer       = null;
-  let alertShowing    = false;
-  let reportSubmitted = false;
-  let alertDismissed  = false;
+  let currentIndex       = -1;
+  let isPlaying          = false;
+  let playTimer          = null;
+  let alertShowing       = false;
+  let reportSubmitted    = false;
+  let alertDismissed     = false;
+  let conversationHistory = [];        // accumulates messages for SDK
+  let lastResult          = null;      // previous SDK result (for delta detection)
+  let latestResult        = null;      // most recent SDK result (for buildPayload)
+  let flaggedAccum        = [];        // flagged messages collected during playback
   const avatarColors  = { user: '#248046', other: '#5865f2' };
   const avatarLetters = { user: 'Y', other: 'D' };
   const senderNames   = { user: 'You', other: 'DarkAce_Gaming' };
@@ -578,7 +679,7 @@
   /* ── Rendering ─────────────────────────────────────────────────── */
 
   function renderMessage(msg, index) {
-    const prevMsg = index > 0 ? DEMO_SCRIPT[index - 1] : null;
+    const prevMsg = index > 0 ? MESSAGES[index - 1] : null;
     const isGrouped = prevMsg && prevMsg.sender === msg.sender;
 
     if (!isGrouped && index > 0) {
@@ -625,11 +726,58 @@
     miniFill.className = 'seraph-mini-bar__fill' + (cls ? ` ${cls}` : '');
   }
 
+  function updateDimensionPanel(result) {
+    const score = result.riskScore ?? 0;
+    const dims  = result.dimensions ?? {};
+
+    // Composite score colour
+    const scoreCls = score >= 60 ? 'red' : score >= 40 ? 'amber' : '';
+    const spScore  = document.getElementById('sp-score');
+    spScore.textContent = score;
+    spScore.className = 'sp-composite__score' + (scoreCls ? ` ${scoreCls}` : '');
+
+    // Tier-0 indicator
+    const tier0El   = document.getElementById('sp-tier0');
+    const tier0Text = document.getElementById('sp-tier0-text');
+    if (result.tier0Triggered) {
+      tier0El.classList.add('active');
+      tier0Text.textContent = result.tier0Phrase
+        ? `"${result.tier0Phrase}"`
+        : 'High-specificity phrase matched';
+    }
+
+    // Dimension bars
+    const dimMap = [
+      ['arc',   'interactionArc'],
+      ['auth',  'humanAuthenticity'],
+      ['recip', 'reciprocityIndex'],
+      ['id',    'identityStability'],
+    ];
+    for (const [key, prop] of dimMap) {
+      const val  = dims[prop] ?? 0;
+      const cls  = val >= 60 ? 'red' : val >= 40 ? 'amber' : '';
+      const valEl  = document.getElementById(`sp-val-${key}`);
+      const fillEl = document.getElementById(`sp-fill-${key}`);
+      valEl.textContent = val;
+      valEl.className = 'sp-dim__val' + (cls ? ` ${cls}` : '');
+      fillEl.style.width = `${val}%`;
+      fillEl.className = 'sp-dim__fill' + (cls ? ` ${cls}` : '');
+    }
+  }
+
   function showAlert(score, tier0) {
     if (alertDismissed) return;
+    const wasShowing = alertShowing;
     alertShowing = true;
     alertEl.classList.add('visible');
     alertBadge.textContent = `Seraph score: ${score}/100`;
+
+    if (!wasShowing) {
+      // Pulse animation on first appearance
+      alertEl.classList.remove('pulse-enter');
+      void alertEl.offsetWidth; // reflow to restart animation
+      alertEl.classList.add('pulse-enter');
+    }
 
     if (tier0) {
       alertEl.classList.add('tier0');
@@ -653,7 +801,7 @@
   /* ── Playback ──────────────────────────────────────────────────── */
 
   async function playNext() {
-    if (currentIndex >= DEMO_SCRIPT.length - 1) {
+    if (currentIndex >= MESSAGES.length - 1) {
       isPlaying = false;
       playBtn.textContent = '✓ Complete';
       playBtn.disabled = true;
@@ -661,7 +809,7 @@
     }
 
     currentIndex++;
-    const msg = DEMO_SCRIPT[currentIndex];
+    const msg = MESSAGES[currentIndex];
 
     // Show typing indicator for "other" messages
     if (msg.sender === 'other') {
@@ -670,23 +818,65 @@
       typingEl.classList.remove('visible');
     }
 
-    renderMessage(msg, currentIndex);
-    updateSeraphIndicator(msg.scoreAfter);
-    progressEl.style.width = `${((currentIndex + 1) / DEMO_SCRIPT.length) * 100}%`;
+    const msgEl = renderMessage(msg, currentIndex);
+    progressEl.style.width = `${((currentIndex + 1) / MESSAGES.length) * 100}%`;
 
-    // Show alert when threshold crossed
-    if (msg.scoreAfter > 55 && !alertShowing) {
-      await delay(400);
-      showAlert(msg.scoreAfter, msg.tier0 ?? false);
-    }
-    // Upgrade alert if tier-0 fires later
-    if (msg.tier0 && alertShowing) {
-      showAlert(msg.scoreAfter, true);
+    // Accumulate history and run live SDK analysis
+    conversationHistory.push({ sender: msg.sender, text: msg.text, timestamp: msg.timestamp });
+
+    try {
+      const result = await Seraph.analyse(conversationHistory);
+      latestResult = result;
+
+      // Detect dimension spike to retroactively flag message element
+      if (lastResult) {
+        const dims     = result.dimensions ?? {};
+        const prevDims = lastResult.dimensions ?? {};
+        let maxDelta = 0, maxDim = null;
+        for (const dim of Object.keys(dims)) {
+          const delta = (dims[dim] ?? 0) - (prevDims[dim] ?? 0);
+          if (delta > maxDelta) { maxDelta = delta; maxDim = dim; }
+        }
+        if (maxDelta > 5 && msgEl) {
+          msgEl.classList.add('flagged');
+          const textEl = msgEl.querySelector('.dc-msg__text');
+          if (textEl && !textEl.querySelector('.dc-msg__flag-tag')) {
+            textEl.insertAdjacentHTML('beforeend', '<span class="dc-msg__flag-tag">⚑ Seraph flagged</span>');
+          }
+          // Track for buildPayload
+          flaggedAccum.push({
+            messageIndex:      currentIndex,
+            text:              msg.text,
+            timestamp:         msg.timestamp,
+            sender:            msg.sender,
+            dimensionTriggers: maxDim ? [maxDim] : [],
+            flagReason:        msg.flagReason || `${maxDim} score increased by ${Math.round(maxDelta)}`,
+          });
+        }
+        // Tier-0 message flash on the exact message that triggers it
+        if (result.tier0Triggered && !lastResult.tier0Triggered && msgEl) {
+          msgEl.classList.add('tier0-flash');
+        }
+      }
+      lastResult = result;
+
+      updateSeraphIndicator(result.riskScore);
+      updateDimensionPanel(result);
+
+      // Show or upgrade alert based on live SDK output
+      if (result.thresholdCrossed && !alertShowing) {
+        await delay(400);
+        showAlert(result.riskScore, result.tier0Triggered);
+      } else if (result.tier0Triggered && alertShowing) {
+        showAlert(result.riskScore, true);
+      }
+    } catch (err) {
+      console.error('[Seraph] analyse failed:', err);
     }
 
-    if (currentIndex < DEMO_SCRIPT.length - 1 && isPlaying) {
+    if (currentIndex < MESSAGES.length - 1 && isPlaying) {
       playTimer = setTimeout(playNext, getSpeed());
-    } else {
+    } else if (currentIndex < MESSAGES.length - 1) {
       isPlaying = false;
       playBtn.textContent = '▶ Continue';
       playBtn.disabled = false;
@@ -701,20 +891,41 @@
     playNext();
   }
 
+  function buildPayload() {
+    if (!latestResult) return null;
+    return {
+      analysisResult:        latestResult,
+      conversationHistory:   conversationHistory,
+      reportedParty:         r1.payload.reportedParty,
+      platform:              'SafeLayer Demo Platform',
+      reportTriggeredAt:     Date.now(),
+      conversationStartedAt: conversationHistory[0]?.timestamp ?? Date.now(),
+      tier0MatchedPhrase:    latestResult.tier0Phrase ?? null,
+      flaggedMessages:       flaggedAccum,
+      identityContradictions: [],
+    };
+  }
+
   function resetDemo() {
     clearTimeout(playTimer);
-    isPlaying        = false;
-    currentIndex     = -1;
-    alertShowing     = false;
-    reportSubmitted  = false;
-    alertDismissed   = false;
-    chatEl.innerHTML = '';
-    alertEl.classList.remove('visible', 'tier0');
+    isPlaying           = false;
+    currentIndex        = -1;
+    alertShowing        = false;
+    reportSubmitted     = false;
+    alertDismissed      = false;
+    conversationHistory = [];
+    lastResult          = null;
+    latestResult        = null;
+    flaggedAccum        = [];
+    chatEl.innerHTML    = '';
+    alertEl.classList.remove('visible', 'tier0', 'pulse-enter');
     progressEl.style.width = '0%';
     updateSeraphIndicator(0);
+    updateDimensionPanel({ riskScore: 0, dimensions: { interactionArc: 0, humanAuthenticity: 0, reciprocityIndex: 0, identityStability: 0 }, tier0Triggered: false });
     playBtn.textContent = '▶ Start conversation';
     playBtn.disabled = false;
     modLink.classList.remove('has-new');
+    modLink.textContent = 'Moderator View ↗';
   }
 
   function delay(ms) {
@@ -729,7 +940,8 @@
 
   document.getElementById('btn-report').addEventListener('click', () => {
     if (currentIndex < 0) return;
-    const payload = buildPayload(currentIndex);
+    const payload = buildPayload();
+    if (!payload) return;
     const overlay = new MinorReviewOverlay(payload, {
       onClose: () => overlay.element.remove(),
     });
@@ -746,7 +958,8 @@
   document.getElementById('btn-escalate').addEventListener('click', () => {
     if (currentIndex < 0) return;
     // Direct escalation to platform — saves straight to moderator queue
-    const payload = buildPayload(currentIndex);
+    const payload = buildPayload();
+    if (!payload) return;
     const entry = {
       payload,
       derived: {
@@ -776,7 +989,8 @@
 
   document.getElementById('btn-more').addEventListener('click', () => {
     if (currentIndex < 0) return;
-    const payload = buildPayload(currentIndex);
+    const payload = buildPayload();
+    if (!payload) return;
     const overlay = new MinorReviewOverlay(payload, {
       onClose: () => overlay.element.remove(),
     });

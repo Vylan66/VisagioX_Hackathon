@@ -13,7 +13,6 @@ import {
   typeTokenRatio,
   sentenceLengthVariance,
   detectFillerPhrases,
-  punctuationFormalityScore,
   hasSelfCorrections,
 } from '../utils/textUtils.js';
 

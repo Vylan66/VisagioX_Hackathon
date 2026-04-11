@@ -9,13 +9,13 @@
 //
 // Both Node.js and browser are supported — @huggingface/transformers is isomorphic.
 
-import { pipeline } from '@huggingface/transformers';
-
 const MODEL_ID = 'chatcompanion/compAnIonv1';
 const MAX_TOKENS = 400; // model training window size
 
 let _pipeline = null;
 let _loadAttempted = false;
+// Resolved lazily to avoid Vite/browser build failures when ONNX weights are absent
+let _hfPipeline = null;
 
 /**
  * Loads the compAnIonv1 pipeline on first call, returns cached instance thereafter.
@@ -28,7 +28,11 @@ export async function loadModel() {
   _loadAttempted = true;
 
   try {
-    _pipeline = await pipeline('text-classification', MODEL_ID, {
+    if (!_hfPipeline) {
+      const mod = await import('@huggingface/transformers');
+      _hfPipeline = mod.pipeline;
+    }
+    _pipeline = await _hfPipeline('text-classification', MODEL_ID, {
       // Use 'fp32' for Node.js compatibility; browser default is fine
       dtype: 'fp32',
     });
