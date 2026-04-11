@@ -180,9 +180,9 @@ export default function ChatHeader({ riskTier = 'normal', dynamicMessage, onOpen
           title="Open Seraph safety panel"
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            width: 52, height: 52,
+            width: 72, height: 72,
             background: 'none', border: 'none', cursor: 'pointer',
-            borderRadius: 12,
+            borderRadius: 14,
             padding: 4,
             transition: 'background 150ms ease',
           }}
@@ -193,8 +193,8 @@ export default function ChatHeader({ riskTier = 'normal', dynamicMessage, onOpen
             src={seraphLogo}
             alt="Seraph"
             style={{
-              width: 44,
-              height: 44,
+              width: 62,
+              height: 62,
               objectFit: 'contain',
               opacity: active ? 1 : 0.4,
               transition: 'opacity 300ms ease, filter 300ms ease',
@@ -211,7 +211,7 @@ export default function ChatHeader({ riskTier = 'normal', dynamicMessage, onOpen
           {active && (
             <span style={{
               position: 'absolute',
-              top: 7, right: 7,
+              top: 9, right: 9,
               width: 10, height: 10,
               borderRadius: '50%',
               background: '#3b82f6',
