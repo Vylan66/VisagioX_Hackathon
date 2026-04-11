@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seraph — Moderator Platform</title>
+  <!-- jsPDF CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <style>
+    /* ── Reset & base ────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 13px;
+      background: #eef0f5;
+      color: #0f172a;
+    }
+
+    /* ── Layout shell ────────────────────────────────────────────── */
+    .mod-shell { display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* ── Header ──────────────────────────────────────────────────── */
+    .mod-header {
+      background: #0f172a;
+      padding: 0 24px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      border-bottom: 1px solid #1e293b;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .mod-header__logo {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #f1f5f9;
+    }
+    .mod-header__sep { width: 1px; height: 20px; background: #334155; }
+    .mod-header__title { font-size: 12px; color: #94a3b8; }
+    .mod-header__spacer { flex: 1; }
+    .mod-header__live {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; color: #94a3b8;
+    }
+    .mod-live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34,197,94,0.2);
+      animation: mod-pulse 2s infinite;
+    }
+    @keyframes mod-pulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(34,197,94,0.2); }
+      50%       { box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+    }
+    .mod-header__back-btn {
+      display: none;
+      align-items: center; gap: 6px;
+      background: none; border: none; cursor: pointer;
+      color: #94a3b8; font-size: 12px;
+      padding: 5px 10px; border-radius: 6px;
+      font-family: inherit;
+      transition: background 0.12s;
+    }
+    .mod-header__back-btn:hover { background: #1e293b; color: #f1f5f9; }
+    .mod-header__back-btn.visible { display: flex; }
+
+    /* ── Views ───────────────────────────────────────────────────── */
+    .mod-view { display: none; flex: 1; }
+    .mod-view.active { display: flex; flex-direction: column; }
+
+    /* ══════════════════════════════════════════════════════════════
+       QUEUE VIEW
+       ══════════════════════════════════════════════════════════════ */
+    .mod-queue-view { flex-direction: column; }
+
+    .mod-toolbar {
+      background: white;
+      border-bottom: 1px solid #dde1ea;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mod-toolbar__label {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #94a3b8;
+    }
+    .mod-select {
+      appearance: none;
+      background: #f7f8fb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2394a3b8'/%3E%3C/svg%3E") right 8px center no-repeat;
+      border: 1px solid #dde1ea;
+      border-radius: 6px;
+      padding: 5px 24px 5px 9px;
+      font-size: 12px;
+      color: #0f172a;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .mod-select:focus { outline: 2px solid #0f172a; outline-offset: 1px; }
+    .mod-toolbar__spacer { flex: 1; }
+    .mod-queue-count { font-size: 12px; color: #94a3b8; }
+    .mod-new-badge {
+      display: none;
+      background: #22c55e;
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+    }
+    .mod-new-badge.visible { display: inline; }
+
+    /* ── Queue table ──────────────────────────────────────────────── */
+    .mod-queue-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 24px;
+    }
+    .mod-queue-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      background: white;
+      border: 1px solid #dde1ea;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .mod-queue-table th {
+      background: #f7f8fb;
+      padding: 9px 14px;
+      text-align: left;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #64748b;
+      border-bottom: 1px solid #dde1ea;
+      white-space: nowrap;
+    }
+    .mod-queue-table th.sortable { cursor: pointer; user-select: none; }
+    .mod-queue-table th.sortable:hover { color: #0f172a; }
+    .mod-queue-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid #f1f3f7;
+      vertical-align: middle;
+    }
+    .mod-queue-table tbody tr:last-child td { border-bottom: none; }
+    .mod-queue-table tbody tr {
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .mod-queue-table tbody tr:hover td { background: #f7f8fb; }
+    .mod-queue-table tbody tr.is-new td { background: #f0fdf4; }
+
+    .mod-report-id { font-family: 'Menlo', 'Consolas', monospace; font-size: 11px; color: #64748b; }
+    .mod-ts { font-size: 11.5px; color: #4b5563; white-space: nowrap; }
+
+    /* ── Risk badge ──────────────────────────────────────────────── */
+    .mod-risk-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+      padding: 3px 8px; border-radius: 4px;
+      white-space: nowrap;
+    }
+    .mod-risk-badge--HIGH   { background: #fef2f2; color: #dc2626; border: 1px solid #fca5a5; }
+    .mod-risk-badge--MEDIUM { background: #fffbeb; color: #d97706; border: 1px solid #fcd34d; }
+    .mod-risk-badge--LOW    { background: #f0fdf4; color: #16a34a; border: 1px solid #86efac; }
+
+    .mod-score-num {
+      font-size: 16px; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .mod-score-num--HIGH   { color: #dc2626; }
+    .mod-score-num--MEDIUM { color: #d97706; }
+
+    /* ── Status badge ────────────────────────────────────────────── */
+    .mod-status-badge {
+      display: inline-block;
+      font-size: 10px; font-weight: 600; letter-spacing: 0.05em;
+      padding: 3px 8px; border-radius: 4px;
+      white-space: nowrap;
+    }
+    .mod-status-badge--pending  { background: #eef2ff; color: #6366f1; }
+    .mod-status-badge--review   { background: #ecfeff; color: #0891b2; }
+    .mod-status-badge--escalated{ background: #fef2f2; color: #dc2626; }
+    .mod-status-badge--resolved { background: #f0fdf4; color: #16a34a; }
+
+    .mod-dim-preview { font-size: 11.5px; color: #4b5563; white-space: nowrap; }
+    .mod-preview-text { font-size: 11.5px; color: #6b7280; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mod-platform-tag { font-size: 11px; color: #6b7280; }
+
+    /* ══════════════════════════════════════════════════════════════
+       DETAIL VIEW
+       ══════════════════════════════════════════════════════════════ */
+    .mod-detail-view {
+      display: none;
+      flex-direction: row;
+      flex: 1;
+      overflow: hidden;
+    }
+    .mod-detail-view.active { display: flex; }
+
+    /* ── Left column (scrollable) ────────────────────────────────── */
+    .mod-detail-left {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+      min-width: 0;
+    }
+
+    /* ── Right column (sticky) ───────────────────────────────────── */
+    .mod-detail-right {
+      width: 280px;
+      flex-shrink: 0;
+      background: white;
+      border-left: 1px solid #dde1ea;
+      height: calc(100vh - 52px);
+      position: sticky;
+      top: 52px;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ── Detail section cards ────────────────────────────────────── */
+    .mod-card {
+      background: white;
+      border: 1px solid #dde1ea;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .mod-card__head {
+      padding: 12px 16px;
+      border-bottom: 1px solid #f1f3f7;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mod-card__title {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #64748b;
+      flex: 1;
+    }
+    .mod-card__body { padding: 16px; }
+
+    /* ── Narrative card ──────────────────────────────────────────── */
+    .mod-narrative-card {
+      background: #0f172a;
+      color: #f1f5f9;
+      border-radius: 10px;
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+    .mod-narrative-card .mod-card__title { color: #64748b; margin-bottom: 10px; display: block; }
+    .mod-narrative-text { font-size: 13.5px; line-height: 1.75; color: #e2e8f0; }
+
+    /* ── Dimension bars ──────────────────────────────────────────── */
+    .mod-dims-list { display: flex; flex-direction: column; gap: 0; }
+    .mod-dim-row {
+      padding: 14px 16px;
+      border-bottom: 1px solid #f1f3f7;
+      cursor: pointer;
+    }
+    .mod-dim-row:last-child { border-bottom: none; }
+    .mod-dim-row:hover { background: #f7f8fb; }
+    .mod-dim-row__head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+    .mod-dim-row__name { font-size: 12.5px; font-weight: 600; flex: 1; }
+    .mod-dim-row__score { font-size: 12px; font-weight: 700; }
+    .mod-dim-bar { height: 5px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .mod-dim-bar__fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+    .mod-dim-bar__fill--HIGH   { background: #dc2626; }
+    .mod-dim-bar__fill--MEDIUM { background: #d97706; }
+    .mod-dim-bar__fill--LOW    { background: #16a34a; }
+    .mod-dim-explanation { font-size: 12px; color: #4b5563; line-height: 1.6; margin-top: 8px; }
+    .mod-dim-flagged { margin-top: 8px; }
+    .mod-dim-flagged-item {
+      font-size: 11px; color: #dc2626;
+      background: #fff8f8; border: 1px solid #fca5a5;
+      border-radius: 5px; padding: 5px 8px;
+      margin-top: 5px; line-height: 1.4;
+    }
+    .mod-dim-expand-detail { display: none; }
+    .mod-dim-row.expanded .mod-dim-expand-detail { display: block; }
+    .mod-dim-row__chevron { font-size: 10px; color: #94a3b8; transition: transform 0.15s; }
+    .mod-dim-row.expanded .mod-dim-row__chevron { transform: rotate(180deg); }
+
+    /* ── SVG timeline card ───────────────────────────────────────── */
+    .mod-timeline-wrap { padding: 12px 16px 16px; }
+
+    /* ── Transcript ──────────────────────────────────────────────── */
+    .mod-transcript-toolbar {
+      padding: 10px 16px;
+      border-bottom: 1px solid #f1f3f7;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mod-transcript-filter-label { font-size: 11px; color: #64748b; }
+    .mod-toggle-flagged {
+      background: none; border: 1px solid #dde1ea;
+      border-radius: 5px; padding: 3px 10px;
+      font-size: 11px; cursor: pointer;
+      color: #4b5563; font-family: inherit;
+      transition: all 0.12s;
+    }
+    .mod-toggle-flagged.active {
+      background: #fef2f2; border-color: #fca5a5; color: #dc2626;
+    }
+    .mod-msg-list { padding: 8px 12px; max-height: 480px; overflow-y: auto; }
+    .mod-msg {
+      display: flex; gap: 8px; padding: 6px 4px;
+      border-bottom: 1px solid #f8f9fc;
+      align-items: flex-start;
+    }
+    .mod-msg:last-child { border-bottom: none; }
+    .mod-msg.flagged {
+      background: #fff8f8;
+      border-left: 3px solid #dc2626;
+      padding-left: 9px;
+      border-radius: 0 5px 5px 0;
+      margin: 2px 0;
+    }
+    .mod-msg.hidden { display: none; }
+    .mod-msg__index { font-size: 10px; color: #94a3b8; width: 22px; flex-shrink: 0; padding-top: 1px; text-align: right; }
+    .mod-msg__time  { font-size: 10px; color: #94a3b8; white-space: nowrap; padding-top: 1px; }
+    .mod-msg__sender {
+      font-size: 10px; font-weight: 700; width: 36px; flex-shrink: 0;
+      padding-top: 1px;
+    }
+    .mod-msg__sender--you  { color: #1d4ed8; }
+    .mod-msg__sender--them { color: #374151; }
+    .mod-msg__body { flex: 1; min-width: 0; }
+    .mod-msg__text { font-size: 12.5px; color: #0f172a; line-height: 1.5; }
+    .mod-msg__flag { font-size: 11px; color: #dc2626; margin-top: 3px; font-style: italic; }
+
+    /* ── Right panel sections ────────────────────────────────────── */
+    .mod-panel-section { display: flex; flex-direction: column; gap: 8px; }
+    .mod-panel-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: #94a3b8;
+    }
+
+    .mod-status-select {
+      width: 100%;
+      appearance: none;
+      background: #f7f8fb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2394a3b8'/%3E%3C/svg%3E") right 8px center no-repeat;
+      border: 1px solid #dde1ea; border-radius: 7px;
+      padding: 8px 28px 8px 10px;
+      font-size: 12px; font-family: inherit; color: #0f172a;
+      cursor: pointer;
+    }
+    .mod-status-select:focus { outline: 2px solid #0f172a; }
+
+    .mod-escalate-btn {
+      width: 100%;
+      display: flex; align-items: center; gap: 6px;
+      background: #f7f8fb; border: 1px solid #dde1ea;
+      border-radius: 7px; padding: 8px 10px;
+      font-size: 11.5px; cursor: pointer; color: #0f172a;
+      font-family: inherit; transition: all 0.12s;
+      text-align: left;
+    }
+    .mod-escalate-btn:hover { background: #fff; border-color: #0f172a; }
+    .mod-escalate-btn.done { background: #fff8f8; border-color: #fca5a5; color: #dc2626; }
+
+    .mod-notes-textarea {
+      width: 100%; min-height: 100px;
+      border: 1px solid #dde1ea; border-radius: 7px;
+      padding: 8px 10px; font-size: 12px; font-family: inherit;
+      color: #0f172a; resize: vertical;
+      background: #f7f8fb;
+    }
+    .mod-notes-textarea:focus { outline: 2px solid #0f172a; background: white; }
+
+    .mod-download-btn {
+      width: 100%;
+      background: none; border: 1px solid #dde1ea; border-radius: 7px;
+      padding: 7px 10px; font-size: 11.5px; cursor: pointer;
+      color: #4b5563; font-family: inherit; text-align: left;
+      transition: all 0.12s;
+    }
+    .mod-download-btn:hover { background: #f1f5f9; border-color: #c5cad8; }
+
+    .mod-meta-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .mod-meta-table td { padding: 4px 0; vertical-align: top; }
+    .mod-meta-table td:first-child { color: #94a3b8; width: 90px; }
+    .mod-meta-table td:last-child { color: #0f172a; word-break: break-all; }
+    code { font-family: 'Menlo', 'Consolas', monospace; font-size: 10px; }
+
+    /* ── Empty state ─────────────────────────────────────────────── */
+    .mod-empty {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 60px 20px; gap: 8px;
+      color: #94a3b8; font-size: 13px;
+    }
+    .mod-empty__icon { font-size: 32px; }
+
+    /* ── Responsive ──────────────────────────────────────────────── */
+    @media (max-width: 768px) {
+      .mod-detail-right { display: none; }
+      .mod-queue-table th:nth-child(n+5),
+      .mod-queue-table td:nth-child(n+5) { display: none; }
+    }
+  </style>
+</head>
+<body class="seraph-moderator">
+<div class="mod-shell">
+
+  <!-- ── Header ──────────────────────────────────────────────────── -->
+  <header class="mod-header">
+    <span class="mod-header__logo">SERAPH</span>
+    <span class="mod-header__sep"></span>
+    <span class="mod-header__title">Moderator Platform</span>
+    <div class="mod-header__spacer"></div>
+    <button class="mod-header__back-btn" id="back-btn">← Queue</button>
+    <div class="mod-header__live">
+      <span class="mod-live-dot"></span>
+      Live monitoring
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       QUEUE VIEW
+       ══════════════════════════════════════════════════════════════ -->
+  <div class="mod-view active mod-queue-view" id="queue-view">
+    <div class="mod-toolbar">
+      <span class="mod-toolbar__label">Filter</span>
+      <select class="mod-select" id="filter-risk">
+        <option value="">All risk levels</option>
+        <option value="HIGH">HIGH</option>
+        <option value="MEDIUM">MEDIUM</option>
+      </select>
+      <select class="mod-select" id="filter-status">
+        <option value="">All statuses</option>
+        <option value="Pending Review">Pending Review</option>
+        <option value="Under Review">Under Review</option>
+        <option value="Escalated">Escalated</option>
+        <option value="Resolved">Resolved</option>
+      </select>
+      <span class="mod-toolbar__label" style="margin-left:10px">Sort</span>
+      <select class="mod-select" id="sort-by">
+        <option value="score">Risk score ↓</option>
+        <option value="ts-new">Newest first</option>
+        <option value="ts-old">Oldest first</option>
+        <option value="status">Status</option>
+      </select>
+      <div class="mod-toolbar__spacer"></div>
+      <span class="mod-queue-count" id="queue-count"></span>
+      <span class="mod-new-badge" id="new-badge">New</span>
+    </div>
+
+    <div class="mod-queue-wrap">
+      <table class="mod-queue-table" id="queue-table">
+        <thead>
+          <tr>
+            <th>Report ID</th>
+            <th class="sortable" data-sort="ts-new">Submitted</th>
+            <th>Risk</th>
+            <th class="sortable" data-sort="score">Score</th>
+            <th>Platform</th>
+            <th>Top Dimension</th>
+            <th>Status</th>
+            <th>Preview</th>
+          </tr>
+        </thead>
+        <tbody id="queue-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       DETAIL VIEW
+       ══════════════════════════════════════════════════════════════ -->
+  <div class="mod-view mod-detail-view" id="detail-view">
+
+    <!-- Left column -->
+    <div class="mod-detail-left" id="detail-left"></div>
+
+    <!-- Right column (sticky panel) -->
+    <aside class="mod-detail-right" id="detail-right"></aside>
+
+  </div>
+
+</div><!-- /.mod-shell -->
+
+<script type="module">
+  import { SYNTHETIC_REPORTS } from '/src/data/synthetic.js';
+  import { buildRiskTimeline }  from '/src/ui/svg-timeline.js';
+  import { generateReport }     from '/src/report/index.js';
+  import { getDimensionExplanation, dimensionDisplayName, dimensionSubtitle } from '/src/report/dimensions.js';
+  import { generateNarrativeSummary } from '/src/report/narrative.js';
+  import { dimensionTier, formatTimestamp, formatTime } from '/src/report/metadata.js';
+
+  /* ── State ──────────────────────────────────────────────────────── */
+
+  const STATUS_KEY = 'seraph_mod_status_';
+  const NOTES_KEY  = 'seraph_mod_notes_';
+
+  // Load + merge synthetic reports with any real submitted report from localStorage
+  let reports = [...SYNTHETIC_REPORTS.map(r => ({ ...r, isNew: false }))];
+
+  function loadLiveReports() {
+    try {
+      const stored = JSON.parse(localStorage.getItem('seraph_pending_reports') ?? '[]');
+      stored.forEach(entry => {
+        const exists = reports.some(r => r.reportId === entry.derived?.reportId);
+        if (!exists && entry.derived) {
+          reports.unshift({
+            reportId: entry.derived.reportId,
+            status: getStatus(entry.derived.reportId) ?? 'Pending Review',
+            payload: entry.payload,
+            derived: entry.derived,
+            isNew: true,
+          });
+        }
+      });
+    } catch (_) {}
+  }
+
+  function getStatus(id) {
+    return localStorage.getItem(STATUS_KEY + id);
+  }
+  function setStatus(id, status) {
+    localStorage.setItem(STATUS_KEY + id, status);
+    const r = reports.find(r => r.reportId === id);
+    if (r) r.status = status;
+  }
+  function getNotes(id) {
+    return localStorage.getItem(NOTES_KEY + id) ?? '';
+  }
+  function setNotes(id, notes) {
+    localStorage.setItem(NOTES_KEY + id, notes);
+  }
+
+  /* ── Sorting & filtering ─────────────────────────────────────────── */
+
+  const STATUS_ORDER = { 'Pending Review': 0, 'Under Review': 1, 'Escalated': 2, 'Resolved': 3 };
+
+  function visibleReports() {
+    const filterRisk   = document.getElementById('filter-risk').value;
+    const filterStatus = document.getElementById('filter-status').value;
+    const sortBy       = document.getElementById('sort-by').value;
+
+    let list = reports.filter(r => {
+      const riskLevel = r.derived?.riskLevel ?? r.payload.analysisResult.riskScore >= 60 ? 'HIGH' : 'MEDIUM';
+      const status    = getStatus(r.reportId) ?? r.status;
+      if (filterRisk   && riskLevel !== filterRisk)   return false;
+      if (filterStatus && status    !== filterStatus)  return false;
+      return true;
+    });
+
+    list.sort((a, b) => {
+      if (sortBy === 'score') {
+        return b.payload.analysisResult.riskScore - a.payload.analysisResult.riskScore;
+      }
+      if (sortBy === 'ts-new') {
+        return b.payload.reportTriggeredAt - a.payload.reportTriggeredAt;
+      }
+      if (sortBy === 'ts-old') {
+        return a.payload.reportTriggeredAt - b.payload.reportTriggeredAt;
+      }
+      if (sortBy === 'status') {
+        const sa = STATUS_ORDER[getStatus(a.reportId) ?? a.status] ?? 0;
+        const sb = STATUS_ORDER[getStatus(b.reportId) ?? b.status] ?? 0;
+        return sa - sb;
+      }
+      return 0;
+    });
+
+    return list;
+  }
+
+  /* ── Queue rendering ─────────────────────────────────────────────── */
+
+  const DIM_LABELS = {
+    interactionArc:    'Interaction Arc',
+    humanAuthenticity: 'Human Authenticity',
+    reciprocityIndex:  'Reciprocity Index',
+    identityStability: 'Identity Stability',
+  };
+
+  function statusClass(status) {
+    const map = {
+      'Pending Review': 'pending',
+      'Under Review':   'review',
+      'Escalated':      'escalated',
+      'Resolved':       'resolved',
+    };
+    return map[status] ?? 'pending';
+  }
+
+  function narrativePreview(r) {
+    // Short preview sentence
+    const score    = r.payload.analysisResult.riskScore;
+    const platform = r.payload.platform;
+    const tier0    = r.payload.analysisResult.tier0Triggered;
+    const flags    = r.payload.flaggedMessages.length;
+    if (tier0) return `Tier-0 triggered. ${flags} messages flagged. Score ${score}/100 on ${platform}.`;
+    return `${flags} messages flagged. Score ${score}/100 on ${platform}.`;
+  }
+
+  function renderQueue() {
+    const list  = visibleReports();
+    const tbody = document.getElementById('queue-tbody');
+    const count = document.getElementById('queue-count');
+    const newBadge = document.getElementById('new-badge');
+
+    const hasNew = list.some(r => r.isNew);
+    newBadge.classList.toggle('visible', hasNew);
+    count.textContent = `${list.length} report${list.length !== 1 ? 's' : ''}`;
+
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8"><div class="mod-empty"><span class="mod-empty__icon">🗂</span><span>No reports match the current filters.</span></div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(r => {
+      const { riskScore, dimensions, tier0Triggered } = r.payload.analysisResult;
+      const riskLevel  = r.derived?.riskLevel ?? (riskScore >= 60 ? 'HIGH' : 'MEDIUM');
+      const topDim     = r.derived?.topDimension ?? Object.entries(dimensions).sort((a,b)=>b[1]-a[1])[0];
+      const status     = getStatus(r.reportId) ?? r.status;
+      const ts         = r.payload.reportTriggeredAt;
+      const dateStr    = new Date(ts).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+      const timeStr    = new Date(ts).toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+      return `
+        <tr data-report-id="${esc(r.reportId)}" class="${r.isNew ? 'is-new' : ''}">
+          <td><span class="mod-report-id">${esc(r.reportId)}</span></td>
+          <td><span class="mod-ts">${dateStr} ${timeStr}</span></td>
+          <td>
+            <span class="mod-risk-badge mod-risk-badge--${riskLevel}">
+              ${tier0Triggered ? '⚑ ' : ''}${riskLevel}
+            </span>
+          </td>
+          <td><span class="mod-score-num mod-score-num--${riskLevel}">${riskScore}</span></td>
+          <td><span class="mod-platform-tag">${esc(r.payload.platform)}</span></td>
+          <td>
+            <span class="mod-dim-preview">${DIM_LABELS[topDim[0]] ?? topDim[0]} <strong>${topDim[1]}</strong></span>
+          </td>
+          <td>
+            <span class="mod-status-badge mod-status-badge--${statusClass(status)}">${esc(status)}</span>
+          </td>
+          <td><span class="mod-preview-text">${esc(narrativePreview(r))}</span></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  /* ── Detail view rendering ───────────────────────────────────────── */
+
+  let activeReport = null;
+
+  async function openDetail(r) {
+    activeReport = r;
+
+    document.getElementById('queue-view').classList.remove('active');
+    document.getElementById('detail-view').classList.add('active');
+    document.getElementById('back-btn').classList.add('visible');
+
+    const left  = document.getElementById('detail-left');
+    const right = document.getElementById('detail-right');
+    left.innerHTML  = '<div class="mod-empty"><span class="mod-empty__icon">⏳</span><span>Loading report…</span></div>';
+    right.innerHTML = '';
+
+    // Generate narrative for this report
+    const narrative = generateNarrativeSummary(r.payload, r.derived);
+
+    renderDetailLeft(r, narrative, left);
+    renderDetailRight(r, right);
+  }
+
+  function renderDetailLeft(r, narrative, container) {
+    const { dimensions } = r.payload.analysisResult;
+    const riskLevel = r.derived?.riskLevel ?? 'HIGH';
+    const totalMsgs = r.payload.conversationHistory.length;
+    const flaggedSet = new Set(r.payload.flaggedMessages.map(m => m.messageIndex));
+    const flagReasons = {};
+    r.payload.flaggedMessages.forEach(m => { flagReasons[m.messageIndex] = m.flagReason; });
+
+    /* ── Narrative card ── */
+    const narrativeCard = document.createElement('div');
+    narrativeCard.className = 'mod-narrative-card';
+    narrativeCard.innerHTML = `
+      <span class="mod-card__title">Narrative Summary</span>
+      <p class="mod-narrative-text">${esc(narrative)}</p>
+    `;
+    container.innerHTML = '';
+    container.appendChild(narrativeCard);
+
+    /* ── Dimension breakdown ── */
+    const dimCard = document.createElement('div');
+    dimCard.className = 'mod-card';
+    dimCard.innerHTML = `<div class="mod-card__head"><span class="mod-card__title">Behavioural Evidence — Dimension Breakdown</span></div>`;
+    const dimList = document.createElement('div');
+    dimList.className = 'mod-dims-list';
+
+    const DIM_ORDER = ['interactionArc','humanAuthenticity','reciprocityIndex','identityStability'];
+    DIM_ORDER.forEach(key => {
+      const score = dimensions[key];
+      const tier  = dimensionTier(score);
+      const relevantFlags = r.payload.flaggedMessages.filter(m => m.dimensionTriggers.includes(key));
+      const explanation = getDimensionExplanation(key, score, r.payload.flaggedMessages, r.payload.identityContradictions);
+
+      const row = document.createElement('div');
+      row.className = 'mod-dim-row';
+      row.innerHTML = `
+        <div class="mod-dim-row__head">
+          <span class="mod-dim-row__name">${DIM_LABELS[key]}</span>
+          <span class="mod-dim-row__score">${score}/100</span>
+          <span class="mod-risk-badge mod-risk-badge--${tier}" style="font-size:9px;padding:2px 6px">${tier}</span>
+          <span class="mod-dim-row__chevron">▼</span>
+        </div>
+        <div class="mod-dim-bar">
+          <div class="mod-dim-bar__fill mod-dim-bar__fill--${tier}" style="width:${score}%"></div>
+        </div>
+        <div class="mod-dim-expand-detail">
+          <p class="mod-dim-explanation">${esc(explanation)}</p>
+          ${relevantFlags.length > 0 ? `
+            <div class="mod-dim-flagged">
+              ${relevantFlags.map(m => `
+                <div class="mod-dim-flagged-item">
+                  <strong>[${m.messageIndex + 1}]</strong> ${formatTime(m.timestamp)} — ${m.sender === 'user' ? 'YOU' : 'THEM'}: "${esc(m.text)}"
+                  <br><em>${esc(m.flagReason)}</em>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+      row.addEventListener('click', () => row.classList.toggle('expanded'));
+      dimList.appendChild(row);
+    });
+    dimCard.appendChild(dimList);
+    container.appendChild(dimCard);
+
+    /* ── Risk timeline SVG ── */
+    const timelineCard = document.createElement('div');
+    timelineCard.className = 'mod-card';
+    timelineCard.innerHTML = `<div class="mod-card__head"><span class="mod-card__title">Risk Timeline</span></div>`;
+    const timelineWrap = document.createElement('div');
+    timelineWrap.className = 'mod-timeline-wrap';
+    const svgEl = buildRiskTimeline(
+      r.payload.flaggedMessages,
+      r.payload.analysisResult.riskScore,
+      totalMsgs,
+      r.payload.analysisResult.tier0Triggered,
+    );
+    timelineWrap.appendChild(svgEl);
+    timelineCard.appendChild(timelineWrap);
+    container.appendChild(timelineCard);
+
+    /* ── Full transcript ── */
+    const transcriptCard = document.createElement('div');
+    transcriptCard.className = 'mod-card';
+    transcriptCard.innerHTML = `
+      <div class="mod-card__head">
+        <span class="mod-card__title">Full Conversation Transcript</span>
+        <span style="font-size:10px;color:#94a3b8">${totalMsgs} messages</span>
+      </div>
+      <div class="mod-transcript-toolbar">
+        <span class="mod-transcript-filter-label">View:</span>
+        <button class="mod-toggle-flagged" id="filter-flagged-btn">Show flagged only</button>
+      </div>
+    `;
+
+    const msgList = document.createElement('div');
+    msgList.className = 'mod-msg-list';
+    msgList.id = 'transcript-msg-list';
+
+    r.payload.conversationHistory.forEach((msg, i) => {
+      const isFlagged = flaggedSet.has(i);
+      const sender    = msg.sender === 'user' ? 'YOU' : 'THEM';
+      const senderCls = msg.sender === 'user' ? 'mod-msg__sender--you' : 'mod-msg__sender--them';
+      const time      = formatTime(msg.timestamp);
+
+      const div = document.createElement('div');
+      div.className = `mod-msg${isFlagged ? ' flagged' : ''}`;
+      div.dataset.flagged = isFlagged ? '1' : '0';
+      div.innerHTML = `
+        <span class="mod-msg__index">${i + 1}</span>
+        <span class="mod-msg__time">${time}</span>
+        <span class="mod-msg__sender ${senderCls}">${sender}</span>
+        <div class="mod-msg__body">
+          <p class="mod-msg__text">${esc(msg.text)}</p>
+          ${isFlagged ? `<p class="mod-msg__flag">⚑ ${esc(flagReasons[i])}</p>` : ''}
+        </div>
+      `;
+      msgList.appendChild(div);
+    });
+
+    transcriptCard.appendChild(msgList);
+
+    let showingFlaggedOnly = false;
+    transcriptCard.querySelector('#filter-flagged-btn').addEventListener('click', e => {
+      showingFlaggedOnly = !showingFlaggedOnly;
+      e.target.classList.toggle('active', showingFlaggedOnly);
+      e.target.textContent = showingFlaggedOnly ? 'Show all messages' : 'Show flagged only';
+      msgList.querySelectorAll('.mod-msg').forEach(el => {
+        el.classList.toggle('hidden', showingFlaggedOnly && el.dataset.flagged !== '1');
+      });
+    });
+
+    container.appendChild(transcriptCard);
+  }
+
+  function renderDetailRight(r, container) {
+    const status = getStatus(r.reportId) ?? r.status;
+    const notes  = getNotes(r.reportId);
+    const riskLevel = r.derived?.riskLevel ?? 'HIGH';
+
+    container.innerHTML = `
+      <!-- Status -->
+      <div class="mod-panel-section">
+        <span class="mod-panel-label">Case Status</span>
+        <select class="mod-status-select" id="status-select">
+          <option ${status==='Pending Review'?'selected':''}>Pending Review</option>
+          <option ${status==='Under Review'?'selected':''}>Under Review</option>
+          <option ${status==='Escalated'?'selected':''}>Escalated</option>
+          <option ${status==='Resolved'?'selected':''}>Resolved</option>
+        </select>
+      </div>
+
+      <!-- Escalation actions -->
+      <div class="mod-panel-section">
+        <span class="mod-panel-label">Escalation Actions</span>
+        <button class="mod-escalate-btn" data-escalate="accce">
+          ↗ Escalate to ACCCE
+        </button>
+        <button class="mod-escalate-btn" data-escalate="esafety">
+          ↗ Escalate to eSafety Commissioner
+        </button>
+        <button class="mod-escalate-btn" data-escalate="platform">
+          ⚑ Flag account for platform review
+        </button>
+      </div>
+
+      <!-- Investigator notes -->
+      <div class="mod-panel-section">
+        <span class="mod-panel-label">Investigator Notes</span>
+        <textarea class="mod-notes-textarea" id="investigator-notes" placeholder="Add case notes…">${esc(notes)}</textarea>
+        <span style="font-size:10px;color:#94a3b8">Auto-saved to local storage</span>
+      </div>
+
+      <!-- Downloads -->
+      <div class="mod-panel-section">
+        <span class="mod-panel-label">Downloads</span>
+        <button class="mod-download-btn" data-dl="pdf">↓ Full PDF report</button>
+        <button class="mod-download-btn" data-dl="txt">↓ Plain text report</button>
+        <button class="mod-download-btn" data-dl="transcript">↓ Transcript only</button>
+      </div>
+
+      <!-- Case metadata -->
+      <div class="mod-panel-section">
+        <span class="mod-panel-label">Case Metadata</span>
+        <table class="mod-meta-table">
+          <tr><td>Report ID</td><td><code>${esc(r.reportId)}</code></td></tr>
+          <tr><td>Submitted</td><td>${new Date(r.payload.reportTriggeredAt).toLocaleString('en-AU')}</td></tr>
+          <tr><td>SDK version</td><td>0.1.0</td></tr>
+          <tr><td>SHA-256</td><td><code>${esc((r.derived?.transcriptHash ?? '—').slice(0,16))}…</code></td></tr>
+        </table>
+      </div>
+    `;
+
+    // Status change
+    container.querySelector('#status-select').addEventListener('change', e => {
+      setStatus(r.reportId, e.target.value);
+    });
+
+    // Notes auto-save
+    container.querySelector('#investigator-notes').addEventListener('input', e => {
+      setNotes(r.reportId, e.target.value);
+    });
+
+    // Escalation buttons
+    container.querySelectorAll('[data-escalate]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.escalate;
+        if (type === 'accce') {
+          window.open('https://www.accce.gov.au/report', '_blank', 'noopener');
+          setStatus(r.reportId, 'Escalated');
+          container.querySelector('#status-select').value = 'Escalated';
+        } else if (type === 'esafety') {
+          window.open('https://www.esafety.gov.au/report', '_blank', 'noopener');
+          setStatus(r.reportId, 'Escalated');
+          container.querySelector('#status-select').value = 'Escalated';
+        } else if (type === 'platform') {
+          btn.textContent = `⚑ ${r.payload.reportedParty.username} flagged`;
+          btn.classList.add('done');
+        }
+      });
+    });
+
+    // Downloads
+    container.querySelectorAll('[data-dl]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const type = btn.dataset.dl;
+        try {
+          const report = await generateReport(r.payload);
+          if (type === 'pdf') report.downloadPDF();
+          else if (type === 'txt') report.downloadPlainText();
+          else if (type === 'transcript') {
+            const lines = r.payload.conversationHistory.map((m,i) => {
+              const sender = m.sender === 'user' ? 'YOU' : 'THEM';
+              const time   = formatTime(m.timestamp);
+              return `[${i+1}] ${time} — ${sender}\n${m.text}`;
+            });
+            import('/src/report/index.js').then(({ triggerTextDownload }) => {
+              triggerTextDownload(lines.join('\n\n'), `seraph-transcript-${r.reportId.slice(0,8)}.txt`);
+            });
+          }
+        } catch (err) {
+          alert('Download error: ' + err.message);
+        }
+      });
+    });
+  }
+
+  /* ── Navigation ──────────────────────────────────────────────────── */
+
+  document.getElementById('back-btn').addEventListener('click', () => {
+    document.getElementById('detail-view').classList.remove('active');
+    document.getElementById('queue-view').classList.add('active');
+    document.getElementById('back-btn').classList.remove('visible');
+    activeReport = null;
+    renderQueue();
+  });
+
+  /* ── Queue controls ──────────────────────────────────────────────── */
+
+  document.getElementById('filter-risk').addEventListener('change', renderQueue);
+  document.getElementById('filter-status').addEventListener('change', renderQueue);
+  document.getElementById('sort-by').addEventListener('change', renderQueue);
+
+  document.querySelectorAll('.mod-queue-table th.sortable').forEach(th => {
+    th.addEventListener('click', () => {
+      document.getElementById('sort-by').value = th.dataset.sort;
+      renderQueue();
+    });
+  });
+
+  document.getElementById('queue-tbody').addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-report-id]');
+    if (!tr) return;
+    const id = tr.dataset.reportId;
+    const r  = reports.find(r => r.reportId === id);
+    if (r) openDetail(r);
+  });
+
+  /* ── Live polling for submitted reports ──────────────────────────── */
+
+  function pollLive() {
+    const prevCount = reports.length;
+    loadLiveReports();
+    if (reports.length > prevCount) {
+      renderQueue();
+    }
+  }
+
+  /* ── Bootstrap ───────────────────────────────────────────────────── */
+
+  loadLiveReports();
+  renderQueue();
+  setInterval(pollLive, 3000);
+
+  /* ── Helpers ─────────────────────────────────────────────────────── */
+
+  function esc(s) {
+    return String(s ?? '')
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>
