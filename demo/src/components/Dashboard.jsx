@@ -1,299 +1,357 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import { generateReport } from '../../../src/report/index.js'
 
-// ── Inline report section (appears within the panel after Generate Report) ──
+const HELPLINE_URL = 'https://www.kidshelpline.com.au/get-help/webchat-counselling'
+const ESAFETY_URL  = 'https://www.esafety.gov.au/report'
+const ACCCE_URL    = 'https://www.accce.gov.au/report'
+const MAILTO_HREF  = [
+  'mailto:?subject=Important%3A%20Seraph%20Safety%20Report',
+  '&body=Hi%2C%0A%0AI%20wanted%20to%20share%20something%20with%20you.',
+  '%20A%20safety%20tool%20I%20was%20using%20flagged%20some%20patterns%20in%20a%20recent%20online',
+  '%20conversation.%20I%27ve%20attached%20the%20report%20it%20created.',
+  '%20Could%20you%20please%20read%20it%20when%20you%20get%20a%20chance%3F%0A%0AThank%20you',
+].join('')
+
+// ── Dynamic message based on what was actually detected ───────────────────────
+function getDynamicMessage(result) {
+  if (!result) return null
+  const dims = result.dimensions ?? {}
+  const top  = Object.entries(dims).sort((a, b) => b[1] - a[1])[0] ?? [null, 0]
+  const [topDim, topScore] = top
+
+  if (result.tier0Triggered) return {
+    heading: 'Something was said that we want you to know about',
+    body: "We detected a phrase in this conversation that's often used to encourage secrecy. This can be a sign that something isn't right — it's worth talking to someone you trust.",
+  }
+  if (topDim === 'reciprocityIndex' && topScore > 50) return {
+    heading: 'This person has been asking a lot about you',
+    body: "We noticed the other person has been asking personal questions — like your age, where you live, or your school — without sharing much about themselves. That kind of imbalance is worth being aware of.",
+  }
+  if (topDim === 'interactionArc' && topScore > 50) return {
+    heading: 'This conversation has been moving in a direction worth flagging',
+    body: "We've noticed a pattern in how this conversation has developed that sometimes appears when someone is trying to build closeness quickly or push boundaries. It might be worth talking to someone you trust about it.",
+  }
+  if (topDim === 'humanAuthenticity' && topScore > 50) return {
+    heading: 'Something about this person seems a bit off',
+    body: "The way this person has been writing has some patterns that can sometimes mean they may not be who they say they are. It's worth being cautious when talking to someone online you don't know.",
+  }
+  if (topDim === 'identityStability' && topScore > 50) return {
+    heading: "Some things this person said don't quite add up",
+    body: "We noticed some inconsistencies in what this person has told you about themselves — details like their age or where they're from seem to change. It's worth keeping in mind.",
+  }
+  if (result.thresholdCrossed) return {
+    heading: 'We noticed something in this conversation',
+    body: "A few patterns together suggest it might be worth being careful. You don't need to worry, but talking to someone you trust is always a good idea.",
+  }
+  return null
+}
+
+// ── PDF auto-download + email follow-up ──────────────────────────────────────
 function ReportSection({ reportPayload }) {
-  const [state, setState] = useState('idle') // 'idle' | 'loading' | 'ready' | 'error'
-  const [report, setReport] = useState(null)
+  const [state, setState] = useState('idle')
 
   useEffect(() => {
-    if (!reportPayload) { setState('idle'); setReport(null); return }
+    if (!reportPayload) { setState('idle'); return }
     setState('loading')
     generateReport(reportPayload)
-      .then(r => { setReport(r); setState('ready') })
+      .then(r => { r.downloadPDF(); setState('emailStep') })
       .catch(() => setState('error'))
   }, [reportPayload])
 
   if (!reportPayload || state === 'idle') return null
-
+  if (state === 'loading') return (
+    <div className="rounded-xl px-4 py-3 text-center" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+      <p className="text-sm text-slate-500">Preparing your report…</p>
+    </div>
+  )
+  if (state === 'error') return (
+    <div className="rounded-xl px-4 py-3 text-center" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+      <p className="text-sm text-slate-500">Something went wrong. Please try again.</p>
+    </div>
+  )
   return (
-    <div className="pt-3 mt-1 border-t border-gray-200 space-y-2">
-      <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Evidence Report</p>
-      {state === 'loading' && (
-        <p className="text-xs text-gray-400 text-center py-2">Preparing report…</p>
-      )}
-      {state === 'error' && (
-        <p className="text-xs text-red-500 text-center py-2">Report generation failed.</p>
-      )}
-      {state === 'ready' && (
-        <>
-          <button onClick={() => report.downloadPDF()}
-            className="w-full text-left text-xs font-medium text-white bg-gray-800 hover:bg-gray-900 px-3 py-2 rounded-lg transition-colors">
-            ↓ Download PDF Report
-          </button>
-          <button onClick={() => report.downloadPlainText()}
-            className="w-full text-left text-xs font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg transition-colors">
-            ↓ Plain text (email to trusted adult)
-          </button>
-          <button onClick={() => report.downloadCounsellorText()}
-            className="w-full text-left text-xs font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg transition-colors">
-            ↓ Kids Helpline summary
-          </button>
-        </>
-      )}
+    <div className="rounded-xl px-4 py-4 space-y-3" style={{ background: '#f0f9ff', border: '1px solid #bae6fd' }}>
+      <div className="flex items-start gap-3">
+        <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5" style={{ background: '#0ea5e9' }}>
+          <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-slate-800">Report saved to your device</p>
+          <p className="text-xs text-slate-500 mt-1 leading-relaxed">Open your email app, attach the file, and send it to a parent or trusted adult.</p>
+        </div>
+      </div>
+      <a href={MAILTO_HREF}
+        className="block w-full text-center text-sm font-medium rounded-lg px-4 py-2 transition-colors"
+        style={{ background: '#0ea5e9', color: 'white' }}
+        onMouseEnter={e => e.currentTarget.style.background = '#0284c7'}
+        onMouseLeave={e => e.currentTarget.style.background = '#0ea5e9'}>
+        Open email app
+      </a>
     </div>
   )
 }
 
-// Dashboard — renders in 3 sizes:
-//   mini    → small slide-in panel, score + flags + actions
-//   partial → wider panel, score + dimensions + flags + actions
-//   full    → full-screen blocking overlay, everything + forced intervention
+// ── "Start here" card ─────────────────────────────────────────────────────────
+function PrimaryAction({ onHelplineClick, compact }) {
+  if (compact) return (
+    <a href={HELPLINE_URL} target="_blank" rel="noreferrer" onClick={onHelplineClick}
+      className="flex items-center justify-between rounded-xl px-4 py-3 transition-colors"
+      style={{ background: '#eff6ff', border: '1px solid #bfdbfe' }}
+      onMouseEnter={e => e.currentTarget.style.background = '#dbeafe'}
+      onMouseLeave={e => e.currentTarget.style.background = '#eff6ff'}>
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wider mb-0.5" style={{ color: '#3b82f6' }}>Start here</p>
+        <p className="text-sm font-semibold text-slate-800">Talk to someone</p>
+        <p className="text-xs text-slate-500 mt-0.5">Free, private, 24/7</p>
+      </div>
+      <svg className="w-4 h-4 flex-shrink-0 ml-3" style={{ color: '#93c5fd' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+      </svg>
+    </a>
+  )
+  return (
+    <div className="rounded-xl px-5 py-5" style={{ background: '#eff6ff', border: '1px solid #bfdbfe' }}>
+      <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: '#3b82f6' }}>Start here</p>
+      <p className="text-base font-bold text-slate-800 mb-1">Talk to someone</p>
+      <p className="text-sm text-slate-500 leading-relaxed mb-4">
+        This is the best first step. A real person will listen and help you decide what to do next.
+        It's free, confidential, and available 24 hours a day.
+      </p>
+      <a href={HELPLINE_URL} target="_blank" rel="noreferrer" onClick={onHelplineClick}
+        className="inline-block text-sm font-semibold rounded-lg px-5 py-2.5 transition-colors"
+        style={{ background: '#3b82f6', color: 'white' }}
+        onMouseEnter={e => e.currentTarget.style.background = '#2563eb'}
+        onMouseLeave={e => e.currentTarget.style.background = '#3b82f6'}>
+        Open Kids Helpline
+      </a>
+      <p className="text-xs mt-2.5" style={{ color: '#93c5fd' }}>1800 55 1800 — free call, any time</p>
+    </div>
+  )
+}
 
-function DimensionBar({ label, value, signals }) {
-  const pct = Math.min(Math.round(value ?? 0), 100)
-  const color =
-    pct >= 70 ? 'bg-red-400' :
-    pct >= 40 ? 'bg-amber-400' :
-    'bg-green-400'
+// ── All secondary options (shown at every tier) ───────────────────────────────
+function AllOptions({ onGenerateReport, onHelplineClick, compact }) {
+  const [expanded, setExpanded] = useState(!compact)
+
+  const options = [
+    { isButton: true, label: 'Tell a parent or guardian', desc: 'Download a report they can read', detail: compact ? null : 'A PDF will be saved to your device.', onClick: onGenerateReport },
+    { href: ESAFETY_URL, label: 'Report to eSafety', desc: "Australia's online safety regulator", detail: compact ? null : 'esafety.gov.au', onClick: onHelplineClick },
+    { href: ACCCE_URL, label: 'Report to ACCCE', desc: 'Australian Federal Police reporting', detail: compact ? null : 'accce.gov.au', onClick: onHelplineClick },
+  ]
+
+  const rowBase = {
+    style: { background: '#f8fafc', border: '1px solid #e2e8f0' },
+    onMouseEnter: e => e.currentTarget.style.background = '#f1f5f9',
+    onMouseLeave: e => e.currentTarget.style.background = '#f8fafc',
+  }
+
+  const inner = (opt) => (
+    <>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold text-slate-700">{opt.label}</p>
+        <p className="text-xs text-slate-400 mt-0.5">{opt.desc}</p>
+        {opt.detail && <p className="text-xs mt-0.5" style={{ color: '#94a3b8' }}>{opt.detail}</p>}
+      </div>
+      <svg className="w-3.5 h-3.5 text-slate-300 flex-shrink-0 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+      </svg>
+    </>
+  )
+
   return (
     <div>
-      <div className="flex justify-between items-center mb-1">
-        <span className="text-xs text-gray-500">{label}</span>
-        <span className="text-xs font-medium text-gray-700">{pct}</span>
-      </div>
-      <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-        <div className={`h-full rounded-full transition-all duration-700 ${color}`} style={{ width: `${pct}%` }} />
-      </div>
-      {signals && signals.length > 0 && (
-        <ul className="mt-1 space-y-0.5">
-          {signals.map((s, i) => (
-            <li key={i} className="text-xs text-gray-400 pl-2 border-l border-gray-200">{s}</li>
-          ))}
-        </ul>
+      {compact && (
+        <button className="text-xs text-slate-400 hover:text-slate-600 mb-2 flex items-center gap-1 transition-colors"
+          onClick={() => setExpanded(e => !e)}>
+          Other options {expanded ? '▲' : '▼'}
+        </button>
+      )}
+      {(!compact || expanded) && (
+        <div className="space-y-1.5">
+          {!compact && <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: '#94a3b8' }}>Other options</p>}
+          {options.map(opt => opt.isButton
+            ? <button key={opt.label} className="w-full text-left flex items-center justify-between rounded-lg px-3 py-2.5 transition-colors" {...rowBase} onClick={opt.onClick}>{inner(opt)}</button>
+            : <a key={opt.label} href={opt.href} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-lg px-3 py-2.5 transition-colors" {...rowBase} onClick={opt.onClick}>{inner(opt)}</a>
+          )}
+        </div>
       )}
     </div>
   )
 }
 
-function ScoreRing({ score, size = 'md' }) {
-  const pct = Math.min(Math.round(score ?? 0), 100)
-  const r = size === 'lg' ? 52 : 36
-  const dim = r * 2 + 16
-  const circumference = 2 * Math.PI * r
-  const dashOffset = circumference - (pct / 100) * circumference
-  const scoreColor = pct >= 90 ? 'text-red-600' : pct >= 75 ? 'text-orange-500' : pct >= 50 ? 'text-amber-500' : 'text-green-500'
-  const ringColor = pct >= 90 ? 'stroke-red-500' : pct >= 75 ? 'stroke-orange-400' : pct >= 50 ? 'stroke-amber-400' : 'stroke-green-400'
+// ── Draggable + resizable panel wrapper ───────────────────────────────────────
+function DraggablePanel({ defaultWidth, defaultX, defaultY, children }) {
+  const [pos, setPos] = useState(null)
+  const dragRef = useRef(null)
+
+  useEffect(() => {
+    setPos({
+      x: defaultX ?? window.innerWidth - defaultWidth - 20,
+      y: defaultY ?? 80,
+    })
+  }, []) // eslint-disable-line
+
+  const startDrag = useCallback((e) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    const p = pos ?? { x: window.innerWidth - defaultWidth - 20, y: defaultY ?? 80 }
+    dragRef.current = { ox: e.clientX - p.x, oy: e.clientY - p.y }
+    const onMove = (mv) => {
+      if (!dragRef.current) return
+      setPos({
+        x: Math.max(0, Math.min(window.innerWidth - 240, mv.clientX - dragRef.current.ox)),
+        y: Math.max(0, Math.min(window.innerHeight - 60, mv.clientY - dragRef.current.oy)),
+      })
+    }
+    const onUp = () => {
+      dragRef.current = null
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+  }, [pos, defaultWidth, defaultY])
+
+  if (!pos) return null
+
   return (
-    <div className="flex flex-col items-center">
-      <div className="relative" style={{ width: dim, height: dim }}>
-        <svg width={dim} height={dim} className="-rotate-90" viewBox={`0 0 ${dim} ${dim}`}>
-          <circle cx={dim / 2} cy={dim / 2} r={r} fill="none" stroke="#e5e7eb" strokeWidth="6" />
-          <circle cx={dim / 2} cy={dim / 2} r={r} fill="none" strokeWidth="6" strokeLinecap="round"
-            strokeDasharray={circumference} strokeDashoffset={dashOffset}
-            className={`${ringColor} transition-all duration-700`} />
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className={`font-bold ${scoreColor} ${size === 'lg' ? 'text-4xl' : 'text-2xl'}`}>{pct}</span>
-          <span className={`text-gray-400 ${size === 'lg' ? 'text-sm' : 'text-xs'}`}>/ 100</span>
+    <div style={{
+      position: 'fixed', left: pos.x, top: pos.y,
+      width: defaultWidth, zIndex: 40,
+      resize: 'both', overflow: 'auto',
+      minWidth: 280, maxWidth: 620, maxHeight: '85vh',
+      borderRadius: 16,
+      boxShadow: '0 8px 40px rgba(0,0,0,0.13), 0 2px 8px rgba(0,0,0,0.06)',
+    }}>
+      {children({ startDrag })}
+    </div>
+  )
+}
+
+// ── Shared panel header ───────────────────────────────────────────────────────
+function PanelHeader({ heading, body, onClose, onStartDrag, dark }) {
+  const headerStyle = dark
+    ? { background: '#1e3a5f', borderRadius: '16px 16px 0 0' }
+    : { background: '#eff6ff', borderBottom: '1px solid #dbeafe', borderRadius: '16px 16px 0 0' }
+
+  return (
+    <div className="flex-shrink-0" style={headerStyle}>
+      <div
+        className="flex items-center justify-between px-4 py-3 cursor-grab active:cursor-grabbing select-none"
+        onMouseDown={onStartDrag}
+      >
+        <div className="flex items-center gap-2">
+          <div className="w-1.5 h-1.5 rounded-full" style={{ background: dark ? '#60a5fa' : '#93c5fd' }} />
+          <p className={`text-sm font-semibold ${dark ? 'text-white' : 'text-slate-700'}`}>Seraph</p>
         </div>
-      </div>
-      <p className="text-xs text-gray-500 mt-1">Risk Score</p>
-    </div>
-  )
-}
-
-function Flags({ result }) {
-  return (
-    <div className="flex gap-2 flex-wrap">
-      <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${result?.tier0Triggered ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-400'}`}>
-        Tier-0 {result?.tier0Triggered ? 'Triggered' : 'Clear'}
-      </span>
-      <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${result?.thresholdCrossed ? 'bg-amber-100 text-amber-600' : 'bg-gray-100 text-gray-400'}`}>
-        {result?.thresholdCrossed ? 'Threshold Crossed' : 'Below Threshold'}
-      </span>
-    </div>
-  )
-}
-
-// Actions — always shown in every size mode
-function Actions({ onGenerateReport, onHelplineClick, compact = false }) {
-  if (compact) {
-    return (
-      <div className="flex gap-2 flex-wrap pt-2 border-t border-gray-100">
-        <a href="https://www.kidshelpline.com.au/get-help/webchat-counselling"
-          target="_blank" rel="noreferrer" onClick={onHelplineClick}
-          className="flex-1 text-center text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 px-3 py-2 rounded-lg transition-colors">
-          Talk to someone
-        </a>
-        <button onClick={onGenerateReport}
-          className="flex-1 text-xs font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg transition-colors">
-          Generate Report
-        </button>
-      </div>
-    )
-  }
-  return (
-    <div className="space-y-2 pt-2 border-t border-gray-100">
-      <div className="bg-blue-50 rounded-xl p-4">
-        <p className="text-sm font-semibold text-blue-900 mb-1">Talk to someone</p>
-        <p className="text-xs text-blue-700 leading-relaxed mb-3">
-          You don't have to figure this out alone. A real person is available to talk right now.
-        </p>
-        <a href="https://www.kidshelpline.com.au/get-help/webchat-counselling"
-          target="_blank" rel="noreferrer" onClick={onHelplineClick}
-          className="inline-block bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-          Talk to someone
-        </a>
-        <p className="text-xs text-blue-400 mt-2">Wait times can be 40–50 mins at peak hours.</p>
-      </div>
-      <div className="bg-gray-50 rounded-xl p-4">
-        <p className="text-sm font-semibold text-gray-800 mb-1">Generate a report</p>
-        <p className="text-xs text-gray-600 leading-relaxed mb-3">
-          Create an evidence report of this conversation to share with a trusted adult or authority.
-        </p>
-        <button onClick={onGenerateReport}
-          className="bg-gray-800 hover:bg-gray-900 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-          Generate Report
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function CloseButton({ onClose }) {
-  if (!onClose) return null
-  return (
-    <button onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Close">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
-        <path fillRule="evenodd" d="M5.47 5.47a.75.75 0 011.06 0L12 10.94l5.47-5.47a.75.75 0 111.06 1.06L13.06 12l5.47 5.47a.75.75 0 11-1.06 1.06L12 13.06l-5.47 5.47a.75.75 0 01-1.06-1.06L10.94 12 5.47 6.53a.75.75 0 010-1.06z" clipRule="evenodd" />
-      </svg>
-    </button>
-  )
-}
-
-// ── Mini panel ────────────────────────────────────────────────────
-function MiniPanel({ result, onClose, onGenerateReport, onHelplineClick, reportPayload }) {
-  const score = result?.riskScore ?? 0
-  const dims = result?.dimensions ?? {}
-  const showDims = score >= 50
-  return (
-    <div className="fixed right-0 top-0 h-full w-72 bg-white border-l border-gray-200 shadow-xl z-40 flex flex-col">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-        <p className="text-sm font-semibold text-gray-800">Seraph Dashboard</p>
-        <CloseButton onClose={onClose} />
-      </div>
-      <div className="flex-1 p-4 overflow-y-auto space-y-4">
-        <ScoreRing score={result?.riskScore} />
-        <Flags result={result} />
-        {result?.tier0Triggered && result?.tier0Phrase && (
-          <div className="bg-red-50 border border-red-100 rounded-lg px-3 py-2">
-            <p className="text-xs text-red-500 font-medium mb-0.5">Matched phrase</p>
-            <p className="text-xs text-red-700 font-mono">"{result.tier0Phrase}"</p>
-          </div>
-        )}
-        {showDims && (
-          <div className="space-y-3">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Risk Dimensions</p>
-            <DimensionBar label="Interaction Arc" value={dims.interactionArc} />
-            <DimensionBar label="Human Authenticity" value={dims.humanAuthenticity} />
-            <DimensionBar label="Reciprocity Index" value={dims.reciprocityIndex} />
-            <DimensionBar label="Identity Stability" value={dims.identityStability} />
-          </div>
-        )}
-        {!result && <p className="text-xs text-gray-400 text-center">Waiting for analysis...</p>}
-        <Actions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact />
-        <ReportSection reportPayload={reportPayload} />
-      </div>
-    </div>
-  )
-}
-
-// ── Partial panel ─────────────────────────────────────────────────
-function PartialPanel({ result, onClose, onGenerateReport, onHelplineClick, reportPayload }) {
-  const dims = result?.dimensions ?? {}
-  return (
-    <div className="fixed right-0 top-0 h-full w-96 bg-white border-l border-gray-200 shadow-xl z-40 flex flex-col">
-      <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100">
-        <p className="text-sm font-semibold text-gray-800">Seraph Dashboard</p>
-        <CloseButton onClose={onClose} />
-      </div>
-      <div className="flex-1 p-5 overflow-y-auto space-y-5">
-        <ScoreRing score={result?.riskScore} />
-        <Flags result={result} />
-        {result?.tier0Triggered && result?.tier0Phrase && (
-          <div className="bg-red-50 border border-red-100 rounded-lg px-3 py-2">
-            <p className="text-xs text-red-500 font-medium mb-0.5">Matched phrase</p>
-            <p className="text-xs text-red-700 font-mono">"{result.tier0Phrase}"</p>
-          </div>
-        )}
-        <div className="space-y-4">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Risk Dimensions</p>
-          <DimensionBar label="Interaction Arc" value={dims.interactionArc} />
-          <DimensionBar label="Human Authenticity" value={dims.humanAuthenticity} />
-          <DimensionBar label="Reciprocity Index" value={dims.reciprocityIndex} />
-          <DimensionBar label="Identity Stability" value={dims.identityStability} />
-        </div>
-        {!result && <p className="text-xs text-gray-400 text-center">Waiting for analysis...</p>}
-        <Actions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact />
-        <ReportSection reportPayload={reportPayload} />
-      </div>
-    </div>
-  )
-}
-
-// ── Full blocking overlay ─────────────────────────────────────────
-function FullOverlay({ result, actionTaken, onGenerateReport, onHelplineClick, onClose, reportPayload }) {
-  const dims = result?.dimensions ?? {}
-  return (
-    <div className="fixed inset-0 bg-white z-50 flex flex-col overflow-y-auto">
-      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-        <div className="flex items-center gap-3">
-          <div className="w-3 h-3 rounded-full bg-red-500 animate-pulse" />
-          <p className="text-base font-semibold text-gray-900">Seraph Safety Alert</p>
-        </div>
-        {actionTaken && onClose && (
-          <button onClick={onClose} className="text-sm text-gray-500 hover:text-gray-700 font-medium">
-            Return to chat
+        {onClose && (
+          <button onClick={onClose}
+            className={`text-lg leading-none transition-colors ${dark ? 'text-blue-300 hover:text-white' : 'text-slate-400 hover:text-slate-600'}`}>
+            {dark ? 'Return to chat' : '×'}
           </button>
         )}
       </div>
-      <div className="flex-1 max-w-2xl mx-auto w-full px-6 py-8 space-y-8">
-        <div className="flex flex-col items-center">
-          <ScoreRing score={result?.riskScore} size="lg" />
-          <p className="text-sm text-gray-500 mt-3 text-center max-w-sm">
-            Seraph has detected a high-risk grooming pattern in this conversation.
-          </p>
+      {(heading || body) && (
+        <div className="px-4 pb-4">
+          {heading && <p className={`text-sm font-bold leading-snug ${dark ? 'text-white' : 'text-slate-800'}`}>{heading}</p>}
+          {body && <p className={`text-xs mt-1.5 leading-relaxed ${dark ? 'text-blue-200' : 'text-slate-500'}`}>{body}</p>}
         </div>
-        {result?.tier0Triggered && result?.tier0Phrase && (
-          <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
-            <p className="text-xs font-semibold text-red-500 uppercase tracking-wider mb-1">High-risk phrase detected</p>
-            <p className="text-sm text-red-800 font-mono">"{result.tier0Phrase}"</p>
-          </div>
-        )}
-        <div className="space-y-4">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Risk Dimensions</p>
-          <DimensionBar label="Interaction Arc" value={dims.interactionArc} />
-          <DimensionBar label="Human Authenticity" value={dims.humanAuthenticity} />
-          <DimensionBar label="Reciprocity Index" value={dims.reciprocityIndex} />
-          <DimensionBar label="Identity Stability" value={dims.identityStability} />
-        </div>
-        <Flags result={result} />
-        <Actions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact={false} />
-        <ReportSection reportPayload={reportPayload} />
-        {!actionTaken && (
-          <p className="text-xs text-gray-400 text-center pb-4">
-            You must take an action above before you can continue chatting.
-          </p>
-        )}
-      </div>
+      )}
     </div>
   )
 }
 
+// ── Mini panel ────────────────────────────────────────────────────────────────
+function MiniPanel({ result, onClose, onGenerateReport, onHelplineClick, reportPayload }) {
+  const msg = getDynamicMessage(result)
+  const heading = msg?.heading ?? 'A quick note'
+  const body    = msg?.body    ?? 'We noticed something in this conversation worth keeping in mind.'
+
+  return (
+    <DraggablePanel defaultWidth={300}>
+      {({ startDrag }) => (
+        <div className="flex flex-col bg-white" style={{ borderRadius: 16 }}>
+          <PanelHeader heading={heading} body={body} onClose={onClose} onStartDrag={startDrag} />
+          <div className="p-4 space-y-3" style={{ overflowY: 'auto' }}>
+            <PrimaryAction onHelplineClick={onHelplineClick} compact />
+            <AllOptions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact />
+            <ReportSection reportPayload={reportPayload} />
+          </div>
+        </div>
+      )}
+    </DraggablePanel>
+  )
+}
+
+// ── Partial panel ─────────────────────────────────────────────────────────────
+function PartialPanel({ result, onClose, onGenerateReport, onHelplineClick, reportPayload }) {
+  const msg = getDynamicMessage(result)
+  const heading = msg?.heading ?? 'We noticed something'
+  const body    = msg?.body    ?? "This conversation has some patterns that suggest it's worth talking to someone you trust."
+
+  return (
+    <DraggablePanel defaultWidth={380}>
+      {({ startDrag }) => (
+        <div className="flex flex-col bg-white" style={{ borderRadius: 16 }}>
+          <PanelHeader heading={heading} body={body} onClose={onClose} onStartDrag={startDrag} />
+          <div className="p-5 space-y-4" style={{ overflowY: 'auto' }}>
+            <PrimaryAction onHelplineClick={onHelplineClick} compact />
+            <AllOptions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact={false} />
+            <ReportSection reportPayload={reportPayload} />
+          </div>
+        </div>
+      )}
+    </DraggablePanel>
+  )
+}
+
+// ── Full panel (critical) ─────────────────────────────────────────────────────
+function FullPanel({ result, actionTaken, onClose, onGenerateReport, onHelplineClick, reportPayload }) {
+  const msg = getDynamicMessage(result)
+  const heading = msg?.heading ?? 'We want to help'
+  const body    = msg?.body    ?? "We've picked up on some patterns in this conversation that we think you should know about. You don't have to deal with this alone."
+
+  return (
+    <>
+      {/* Soft backdrop */}
+      <div className="fixed inset-0 z-30" style={{ background: 'rgba(15,23,42,0.18)' }} />
+      <DraggablePanel
+        defaultWidth={500}
+        defaultX={typeof window !== 'undefined' ? Math.max(20, (window.innerWidth - 500) / 2) : 100}
+        defaultY={60}
+      >
+        {({ startDrag }) => (
+          <div className="flex flex-col bg-white" style={{ borderRadius: 16 }}>
+            <PanelHeader
+              heading={heading}
+              body={body}
+              onStartDrag={startDrag}
+              onClose={actionTaken && onClose ? onClose : null}
+              dark
+            />
+            <div className="p-5 space-y-4" style={{ overflowY: 'auto' }}>
+              <PrimaryAction onHelplineClick={onHelplineClick} compact={false} />
+              <AllOptions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact={false} />
+              <ReportSection reportPayload={reportPayload} />
+              {!actionTaken && (
+                <p className="text-xs text-center pb-2" style={{ color: '#94a3b8' }}>
+                  Please choose one of the options above before continuing.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </DraggablePanel>
+    </>
+  )
+}
+
+// ── Export ────────────────────────────────────────────────────────────────────
 export default function Dashboard({ result, size, actionTaken, onClose, onGenerateReport, onHelplineClick, reportPayload }) {
   if (size === 'full') {
-    return <FullOverlay result={result} actionTaken={actionTaken} onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} onClose={onClose} reportPayload={reportPayload} />
+    return <FullPanel result={result} actionTaken={actionTaken} onClose={onClose} onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} reportPayload={reportPayload} />
   }
   if (size === 'partial') {
     return <PartialPanel result={result} onClose={onClose} onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} reportPayload={reportPayload} />
