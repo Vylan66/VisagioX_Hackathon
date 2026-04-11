@@ -6,7 +6,7 @@ import MessageThread from './components/MessageThread.jsx'
 import InputBar from './components/InputBar.jsx'
 import StrangerWarning from './components/StrangerWarning.jsx'
 import SafetyShield from './components/SafetyShield.jsx'
-import Dashboard from './components/Dashboard.jsx'
+import Dashboard, { getDynamicMessage } from './components/Dashboard.jsx'
 
 const CONV_TIERS = {
   low:  ['/conversations/conv_low.json', '/conversations/conv_low_2.json', '/conversations/conv_low_3.json'],
@@ -115,7 +115,7 @@ export default function App() {
   const score = analysisResult?.riskScore ?? 0
   const tier = riskTier(score)
 
-  // Auto-expand dashboard based on risk tier
+  // Auto-open dashboard only for critical — warning/elevated use the notification card
   useEffect(() => {
     if (!analysisResult) return
     if (tier === 'critical' && !actionTaken) {
@@ -123,7 +123,6 @@ export default function App() {
       setDashboardSize('full')
       setShieldActive(true)
     } else if (tier === 'elevated') {
-      setDashboardOpen(true)
       setDashboardSize(prev => prev === 'full' ? 'full' : 'partial')
     } else if (tier === 'warning') {
       setDashboardSize(prev => (prev === 'full' || prev === 'partial') ? prev : 'mini')
@@ -273,12 +272,7 @@ export default function App() {
     stopDemo()
   }
 
-  // ── Floating dashboard button appearance ─────────────────────────
-  // Calm blue palette — no alarming colors regardless of tier
-  const buttonDotColor = tier === 'critical' ? '#60a5fa' :
-    tier === 'elevated' ? '#93c5fd' :
-    tier === 'warning' ? '#bfdbfe' :
-    '#cbd5e1'
+  const dynamicMessage = getDynamicMessage(analysisResult)
 
   if (!sdkReady) return <SDKLoadingScreen />
 
@@ -429,7 +423,11 @@ export default function App() {
     <div className="flex h-screen bg-white overflow-hidden relative">
       {/* ── Chat panel (full width — dashboard overlays) ── */}
       <div className="flex flex-col flex-1 min-w-0">
-        <ChatHeader riskTier={tier} />
+        <ChatHeader
+          riskTier={tier}
+          dynamicMessage={dynamicMessage}
+          onOpenDashboard={() => setDashboardOpen(true)}
+        />
 
         <div className="flex-1 flex flex-col overflow-hidden relative">
           <MessageThread messages={messages} />
@@ -463,7 +461,7 @@ export default function App() {
         {/* Input lock message */}
         {tier === 'critical' && !actionTaken && (
           <div className="px-4 pb-2 shrink-0">
-            <p className="text-xs text-red-500 text-center">Please respond to the safety alert before continuing.</p>
+            <p className="text-xs text-center" style={{ color: '#64748b' }}>Take a moment to look at the Seraph message before continuing.</p>
           </div>
         )}
 
@@ -483,46 +481,6 @@ export default function App() {
           )}
         </div>
       </div>
-
-      {/* ── Floating dashboard button (always visible) ── */}
-      {!dashboardOpen && (
-        <button
-          onClick={() => setDashboardOpen(true)}
-          aria-label="Open Seraph dashboard"
-          title="Seraph Safety Dashboard"
-          style={{
-            position: 'fixed', bottom: '80px', right: '16px', zIndex: 40,
-            display: 'flex', alignItems: 'center', gap: '8px',
-            padding: '10px 18px 10px 14px',
-            background: 'linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%)',
-            borderRadius: '999px',
-            border: 'none', cursor: 'pointer',
-            boxShadow: '0 4px 14px rgba(37,99,235,0.35)',
-            color: '#fff', fontFamily: 'inherit',
-            transition: 'transform 150ms ease, box-shadow 150ms ease',
-          }}
-          onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 18px rgba(37,99,235,0.45)' }}
-          onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(37,99,235,0.35)' }}
-        >
-          {/* Mini shield icon */}
-          <svg width="18" height="20" viewBox="0 0 18 20" fill="none" style={{ flexShrink: 0 }}>
-            <path d="M9 1L1 4.5v6C1 14.75 4.5 18.5 9 19.5c4.5-1 8-4.75 8-9V4.5L9 1z"
-              fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.7)" strokeWidth="1.2" strokeLinejoin="round" />
-            <circle cx="9" cy="10.5" r="2" fill={buttonDotColor} />
-          </svg>
-          <span style={{ fontSize: '13px', fontWeight: 600, letterSpacing: '0.01em', lineHeight: 1 }}>
-            Seraph
-          </span>
-          {tier !== 'normal' && (
-            <span style={{
-              width: '7px', height: '7px', borderRadius: '50%',
-              background: buttonDotColor,
-              boxShadow: `0 0 6px ${buttonDotColor}`,
-              flexShrink: 0,
-            }} />
-          )}
-        </button>
-      )}
 
       {/* ── Dashboard panel (overlays from right, grows with risk) ── */}
       {dashboardOpen && (
