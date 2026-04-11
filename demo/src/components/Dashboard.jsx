@@ -186,17 +186,19 @@ function DraggablePanel({ defaultWidth, defaultX, defaultY, children }) {
   const [pos, setPos] = useState(null)
   const dragRef = useRef(null)
 
-  useEffect(() => {
-    setPos({
-      x: defaultX ?? window.innerWidth - defaultWidth - 20,
-      y: defaultY ?? 80,
-    })
-  }, []) // eslint-disable-line
+  const defaultPos = useCallback(() => ({
+    x: defaultX ?? window.innerWidth - defaultWidth - 20,
+    y: defaultY ?? 80,
+  }), [defaultX, defaultY, defaultWidth])
+
+  useEffect(() => { setPos(defaultPos()) }, []) // eslint-disable-line
+
+  const resetPos = useCallback(() => setPos(defaultPos()), [defaultPos])
 
   const startDrag = useCallback((e) => {
     if (e.button !== 0) return
     e.preventDefault()
-    const p = pos ?? { x: window.innerWidth - defaultWidth - 20, y: defaultY ?? 80 }
+    const p = pos ?? defaultPos()
     dragRef.current = { ox: e.clientX - p.x, oy: e.clientY - p.y }
     const onMove = (mv) => {
       if (!dragRef.current) return
@@ -212,7 +214,7 @@ function DraggablePanel({ defaultWidth, defaultX, defaultY, children }) {
     }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mouseup', onUp)
-  }, [pos, defaultWidth, defaultY])
+  }, [pos, defaultPos])
 
   if (!pos) return null
 
@@ -225,16 +227,33 @@ function DraggablePanel({ defaultWidth, defaultX, defaultY, children }) {
       borderRadius: 16,
       boxShadow: '0 8px 40px rgba(0,0,0,0.13), 0 2px 8px rgba(0,0,0,0.06)',
     }}>
-      {children({ startDrag })}
+      {children({ startDrag, resetPos })}
     </div>
   )
 }
 
 // ── Shared panel header ───────────────────────────────────────────────────────
-function PanelHeader({ heading, body, onClose, onStartDrag, dark }) {
+function PanelHeader({ heading, body, onClose, onStartDrag, onResetPos, dark }) {
   const headerStyle = dark
     ? { background: '#1e3a5f', borderRadius: '16px 16px 0 0' }
     : { background: '#eff6ff', borderBottom: '1px solid #dbeafe', borderRadius: '16px 16px 0 0' }
+
+  const iconBtn = (onClick, title, children) => (
+    <button
+      onClick={onClick}
+      title={title}
+      style={{
+        background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px',
+        color: dark ? 'rgba(147,197,253,0.7)' : '#94a3b8',
+        lineHeight: 1, borderRadius: 4,
+        transition: 'color 120ms',
+      }}
+      onMouseEnter={e => e.currentTarget.style.color = dark ? '#fff' : '#475569'}
+      onMouseLeave={e => e.currentTarget.style.color = dark ? 'rgba(147,197,253,0.7)' : '#94a3b8'}
+    >
+      {children}
+    </button>
+  )
 
   return (
     <div className="flex-shrink-0" style={headerStyle}>
@@ -246,12 +265,27 @@ function PanelHeader({ heading, body, onClose, onStartDrag, dark }) {
           <div className="w-1.5 h-1.5 rounded-full" style={{ background: dark ? '#60a5fa' : '#93c5fd' }} />
           <p className={`text-sm font-semibold ${dark ? 'text-white' : 'text-slate-700'}`}>Seraph</p>
         </div>
-        {onClose && (
-          <button onClick={onClose}
-            className={`text-lg leading-none transition-colors ${dark ? 'text-blue-300 hover:text-white' : 'text-slate-400 hover:text-slate-600'}`}>
-            {dark ? 'Return to chat' : '×'}
-          </button>
-        )}
+        <div className="flex items-center gap-1" onMouseDown={e => e.stopPropagation()}>
+          {/* Snap back to default position */}
+          {onResetPos && iconBtn(onResetPos, 'Snap back to original position',
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <rect x="1" y="1" width="4" height="4" rx="1" stroke="currentColor" strokeWidth="1.4"/>
+              <rect x="9" y="1" width="4" height="4" rx="1" stroke="currentColor" strokeWidth="1.4"/>
+              <rect x="1" y="9" width="4" height="4" rx="1" stroke="currentColor" strokeWidth="1.4"/>
+              <rect x="9" y="9" width="4" height="4" rx="1" stroke="currentColor" strokeWidth="1.4"/>
+            </svg>
+          )}
+          {onClose && (dark
+            ? iconBtn(onClose, 'Return to chat',
+                <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.01em' }}>Return to chat</span>
+              )
+            : iconBtn(onClose, 'Close',
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
+                </svg>
+              )
+          )}
+        </div>
       </div>
       {(heading || body) && (
         <div className="px-4 pb-4">
@@ -271,9 +305,9 @@ function MiniPanel({ result, onClose, onGenerateReport, onHelplineClick, reportP
 
   return (
     <DraggablePanel defaultWidth={300}>
-      {({ startDrag }) => (
+      {({ startDrag, resetPos }) => (
         <div className="flex flex-col bg-white" style={{ borderRadius: 16 }}>
-          <PanelHeader heading={heading} body={body} onClose={onClose} onStartDrag={startDrag} />
+          <PanelHeader heading={heading} body={body} onClose={onClose} onStartDrag={startDrag} onResetPos={resetPos} />
           <div className="p-4 space-y-3" style={{ overflowY: 'auto' }}>
             <PrimaryAction onHelplineClick={onHelplineClick} compact />
             <AllOptions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact />
@@ -293,9 +327,9 @@ function PartialPanel({ result, onClose, onGenerateReport, onHelplineClick, repo
 
   return (
     <DraggablePanel defaultWidth={380}>
-      {({ startDrag }) => (
+      {({ startDrag, resetPos }) => (
         <div className="flex flex-col bg-white" style={{ borderRadius: 16 }}>
-          <PanelHeader heading={heading} body={body} onClose={onClose} onStartDrag={startDrag} />
+          <PanelHeader heading={heading} body={body} onClose={onClose} onStartDrag={startDrag} onResetPos={resetPos} />
           <div className="p-5 space-y-4" style={{ overflowY: 'auto' }}>
             <PrimaryAction onHelplineClick={onHelplineClick} compact />
             <AllOptions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact={false} />
@@ -322,12 +356,13 @@ function FullPanel({ result, actionTaken, onClose, onGenerateReport, onHelplineC
         defaultX={typeof window !== 'undefined' ? Math.max(20, (window.innerWidth - 500) / 2) : 100}
         defaultY={60}
       >
-        {({ startDrag }) => (
+        {({ startDrag, resetPos }) => (
           <div className="flex flex-col bg-white" style={{ borderRadius: 16 }}>
             <PanelHeader
               heading={heading}
               body={body}
               onStartDrag={startDrag}
+              onResetPos={resetPos}
               onClose={actionTaken && onClose ? onClose : null}
               dark
             />
