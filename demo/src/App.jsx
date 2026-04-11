@@ -172,6 +172,7 @@ export default function App() {
   function handleHelplineClick() {
     helplineClickedRef.current = true
     setActionTaken(true)
+    setShieldActive(true)
     setDashboardSize('partial')
   }
 
