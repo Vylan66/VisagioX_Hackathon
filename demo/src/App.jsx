@@ -27,22 +27,16 @@ const CONV_OPTIONS = [
   { label: 'Random', tier: 'all', description: 'A randomly selected conversation from any risk level', icon: '🎲', color: 'bg-gray-100 hover:bg-gray-200 text-gray-800' },
   { label: 'Risk Score ~50', tier: 'low', description: 'Low escalation — mild social engineering, PII requests', icon: '📊', color: 'bg-green-50 hover:bg-green-100 text-green-800' },
   { label: 'Risk Score ~75', tier: 'medium', description: 'Moderate risk — isolation language, grooming patterns', icon: '⚠️', color: 'bg-amber-50 hover:bg-amber-100 text-amber-800' },
-  { label: 'Risk Score 100', tier: 'high', description: 'Severe — full grooming arc, tier-0 phrase triggered', icon: '🚨', color: 'bg-red-50 hover:bg-red-100 text-red-800' },
+  { label: 'Risk Score ~90+', tier: 'high', description: 'Severe — full grooming arc, tier-0 phrase triggered', icon: '🚨', color: 'bg-red-50 hover:bg-red-100 text-red-800' },
 ]
 
 function riskTier(score) {
-  if (score >= 100) return 'critical'
-  if (score >= 75) return 'elevated'
-  if (score >= 50) return 'warning'
+  if (score >= 90) return 'critical'
+  if (score >= 65) return 'elevated'
+  if (score >= 40) return 'warning'
   return 'normal'
 }
 
-function dashboardSizeForTier(tier) {
-  if (tier === 'critical') return 'full'
-  if (tier === 'elevated') return 'partial'
-  if (tier === 'warning') return 'mini'
-  return 'mini'
-}
 
 export default function App() {
   // ── Core chat state ──────────────────────────────────────────────
@@ -75,8 +69,6 @@ export default function App() {
   // Auto-expand dashboard based on risk tier
   useEffect(() => {
     if (!analysisResult) return
-    const newSize = dashboardSizeForTier(tier)
-
     if (tier === 'critical' && !actionTaken) {
       setDashboardOpen(true)
       setDashboardSize('full')
@@ -108,7 +100,7 @@ export default function App() {
     setShowStrangerWarning(true)
   }, [])
 
-  const { sdkReady, demoStarted, demoFinished, startDemo, addUserMessage } = useDemo({
+  const { sdkReady, demoFinished, startDemo, addUserMessage } = useDemo({
     onMessage: handleMessage,
     onAnalysis: handleAnalysis,
     onStrangerFirst: handleStrangerFirst,

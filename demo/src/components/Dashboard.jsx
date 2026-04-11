@@ -35,8 +35,8 @@ function ScoreRing({ score, size = 'md' }) {
   const dim = r * 2 + 16
   const circumference = 2 * Math.PI * r
   const dashOffset = circumference - (pct / 100) * circumference
-  const scoreColor = pct >= 100 ? 'text-red-600' : pct >= 75 ? 'text-orange-500' : pct >= 50 ? 'text-amber-500' : 'text-green-500'
-  const ringColor = pct >= 100 ? 'stroke-red-500' : pct >= 75 ? 'stroke-orange-400' : pct >= 50 ? 'stroke-amber-400' : 'stroke-green-400'
+  const scoreColor = pct >= 90 ? 'text-red-600' : pct >= 75 ? 'text-orange-500' : pct >= 50 ? 'text-amber-500' : 'text-green-500'
+  const ringColor = pct >= 90 ? 'stroke-red-500' : pct >= 75 ? 'stroke-orange-400' : pct >= 50 ? 'stroke-amber-400' : 'stroke-green-400'
   return (
     <div className="flex flex-col items-center">
       <div className="relative" style={{ width: dim, height: dim }}>
@@ -127,6 +127,9 @@ function CloseButton({ onClose }) {
 
 // ── Mini panel ────────────────────────────────────────────────────
 function MiniPanel({ result, onClose, onGenerateReport, onHelplineClick }) {
+  const score = result?.riskScore ?? 0
+  const dims = result?.dimensions ?? {}
+  const showDims = score >= 50
   return (
     <div className="fixed right-0 top-0 h-full w-72 bg-white border-l border-gray-200 shadow-xl z-40 flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
@@ -140,6 +143,15 @@ function MiniPanel({ result, onClose, onGenerateReport, onHelplineClick }) {
           <div className="bg-red-50 border border-red-100 rounded-lg px-3 py-2">
             <p className="text-xs text-red-500 font-medium mb-0.5">Matched phrase</p>
             <p className="text-xs text-red-700 font-mono">"{result.tier0Phrase}"</p>
+          </div>
+        )}
+        {showDims && (
+          <div className="space-y-3">
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Risk Dimensions</p>
+            <DimensionBar label="Interaction Arc" value={dims.interactionArc} />
+            <DimensionBar label="Human Authenticity" value={dims.humanAuthenticity} />
+            <DimensionBar label="Reciprocity Index" value={dims.reciprocityIndex} />
+            <DimensionBar label="Identity Stability" value={dims.identityStability} />
           </div>
         )}
         {!result && <p className="text-xs text-gray-400 text-center">Waiting for analysis...</p>}

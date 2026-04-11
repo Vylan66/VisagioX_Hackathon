@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Seraph } from '../../../sdk/index.js'
 
-const TIMER_MIN_MS = 3000
-const TIMER_MAX_MS = 5000
+const TIMER_MIN_MS = 1000
+const TIMER_MAX_MS = 3000
 
 const CONVERSATIONS = [
   '/conversations/conv_low.json',
@@ -81,7 +81,7 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
 
       try {
         const result = await Seraph.analyse(conversationRef.current)
-        console.log('[Seraph] raw result:', result)
+        // console.log('[Seraph] raw result:', result)
         // Write to localStorage so an analyst view can poll it
         localStorage.setItem('seraph_latest_result', JSON.stringify(result))
         localStorage.setItem('seraph_conversation', JSON.stringify(conversationRef.current))
