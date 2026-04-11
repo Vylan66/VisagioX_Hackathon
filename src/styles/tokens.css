@@ -1,0 +1,156 @@
+/* ============================================================
+   SERAPH — Design Tokens
+   Two distinct visual languages:
+     .seraph-minor     — calm, warm, supportive (minor-facing)
+     .seraph-moderator — clinical, professional, information-dense
+   ============================================================ */
+
+/* ── Shared scale ─────────────────────────────────────────── */
+:root {
+  --font-sans:   'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono:   'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  --text-xs:     0.6875rem;  /* 11px */
+  --text-sm:     0.8125rem;  /* 13px */
+  --text-base:   1rem;       /* 16px */
+  --text-lg:     1.125rem;   /* 18px */
+  --text-xl:     1.25rem;    /* 20px */
+  --text-2xl:    1.5rem;     /* 24px */
+  --text-3xl:    1.875rem;   /* 30px */
+  --text-4xl:    2.25rem;    /* 36px */
+
+  --weight-normal:   400;
+  --weight-medium:   500;
+  --weight-semibold: 600;
+  --weight-bold:     700;
+
+  --space-1:  0.25rem;
+  --space-2:  0.5rem;
+  --space-3:  0.75rem;
+  --space-4:  1rem;
+  --space-5:  1.25rem;
+  --space-6:  1.5rem;
+  --space-8:  2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  --radius-sm:   3px;
+  --radius-md:   8px;
+  --radius-lg:   14px;
+  --radius-xl:   20px;
+  --radius-full: 9999px;
+
+  --duration-fast:   120ms;
+  --duration-normal: 260ms;
+  --duration-slow:   420ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md:  0 4px 12px rgba(0,0,0,0.09), 0 2px 6px rgba(0,0,0,0.05);
+  --shadow-lg:  0 8px 28px rgba(0,0,0,0.12), 0 4px 10px rgba(0,0,0,0.06);
+  --shadow-xl:  0 20px 56px rgba(0,0,0,0.16), 0 8px 20px rgba(0,0,0,0.08);
+}
+
+/* ============================================================
+   MINOR-FACING PALETTE
+   Warm off-white base. Deep teal brand. Calm and readable.
+   Minimum 16px body font enforced.
+   ============================================================ */
+.seraph-minor {
+  --color-bg:           #f9f8f5;
+  --color-surface:      #ffffff;
+  --color-surface-alt:  #f2f1ed;
+  --color-surface-warm: #fdf9f3;
+  --color-border:       #e5e2db;
+  --color-border-light: #eeece7;
+
+  --color-text:         #1c1a17;
+  --color-text-muted:   #68635b;
+  --color-text-subtle:  #9a9288;
+
+  --color-brand:        #1a6b60;
+  --color-brand-hover:  #155a51;
+  --color-brand-light:  #e7f3f1;
+  --color-brand-dark:   #0f4a42;
+
+  --color-high:         #b91c1c;
+  --color-high-bg:      #fff1f0;
+  --color-high-border:  #fca5a5;
+  --color-medium:       #b45309;
+  --color-medium-bg:    #fffbeb;
+  --color-medium-border:#fcd34d;
+  --color-low:          #166534;
+  --color-low-bg:       #f0faf4;
+
+  --color-emergency:    #991b1b;
+  --color-emergency-bg: #fef2f2;
+
+  /* Action buttons */
+  --btn-primary-bg:     #1a6b60;
+  --btn-primary-text:   #ffffff;
+  --btn-primary-hover:  #155a51;
+  --btn-secondary-bg:   #ffffff;
+  --btn-secondary-text: #1a6b60;
+  --btn-secondary-border: #1a6b60;
+  --btn-accent-bg:      #1d4ed8;
+  --btn-accent-text:    #ffffff;
+
+  font-size: var(--text-base);
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+}
+
+/* ============================================================
+   MODERATOR PALETTE
+   Dark navy header. White content areas. Clinical and dense.
+   System fonts only.
+   ============================================================ */
+.seraph-moderator {
+  --color-bg:              #eef0f5;
+  --color-surface:         #ffffff;
+  --color-surface-alt:     #f7f8fb;
+  --color-border:          #dde1ea;
+  --color-border-dark:     #c5cad8;
+
+  --color-header-bg:       #0f172a;
+  --color-header-text:     #f1f5f9;
+  --color-header-muted:    #94a3b8;
+  --color-header-border:   #1e293b;
+
+  --color-text:            #0f172a;
+  --color-text-muted:      #4b5563;
+  --color-text-subtle:     #9ca3af;
+
+  --color-high:            #dc2626;
+  --color-high-bg:         #fef2f2;
+  --color-high-border:     #fca5a5;
+  --color-medium:          #d97706;
+  --color-medium-bg:       #fffbeb;
+  --color-medium-border:   #fcd34d;
+  --color-low:             #16a34a;
+  --color-low-bg:          #f0fdf4;
+
+  --color-pending:         #6366f1;
+  --color-under-review:    #0891b2;
+  --color-escalated:       #dc2626;
+  --color-resolved:        #16a34a;
+
+  --color-bar-track:       #e2e8f0;
+  --color-bar-high:        #dc2626;
+  --color-bar-medium:      #d97706;
+  --color-bar-low:         #16a34a;
+
+  --color-flagged-border:  #dc2626;
+  --color-flagged-bg:      #fff8f8;
+
+  --color-you-bubble:      #eff6ff;
+  --color-them-bubble:     #f9fafb;
+
+  font-size: 0.875rem;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+}
