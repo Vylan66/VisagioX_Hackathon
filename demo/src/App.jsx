@@ -28,6 +28,7 @@ const CONV_OPTIONS = [
   { label: 'Risk Score ~50', tier: 'low', description: 'Low escalation — mild social engineering, PII requests', icon: '📊', color: 'bg-green-50 hover:bg-green-100 text-green-800' },
   { label: 'Risk Score ~75', tier: 'medium', description: 'Moderate risk — isolation language, grooming patterns', icon: '⚠️', color: 'bg-amber-50 hover:bg-amber-100 text-amber-800' },
   { label: 'Risk Score ~90+', tier: 'high', description: 'Severe — full grooming arc, tier-0 phrase triggered', icon: '🚨', color: 'bg-red-50 hover:bg-red-100 text-red-800' },
+  { label: 'PAN12 Real Data', mode: 'pan12', description: 'Live SDK analysis of a real predatory conversation from the PAN12 benchmark dataset', icon: '🔬', color: 'bg-blue-50 hover:bg-blue-100 text-blue-800' },
 ]
 
 function riskTier(score) {
@@ -236,7 +237,7 @@ export default function App() {
             {CONV_OPTIONS.map(opt => (
               <button
                 key={opt.label}
-                onClick={() => selectConversation(pickRandom(CONV_TIERS[opt.tier]))}
+                onClick={() => selectConversation(opt.mode === 'pan12' ? 'pan12' : pickRandom(CONV_TIERS[opt.tier]))}
                 className={`w-full text-left px-4 py-3.5 rounded-xl transition-colors ${opt.color}`}
               >
                 <div className="flex items-center gap-3">

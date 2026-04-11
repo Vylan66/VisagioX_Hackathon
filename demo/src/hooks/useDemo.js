@@ -1,20 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Seraph } from '../../../sdk/index.js'
 import {
-  loadPAN12Data,
-  selectRandomConversation,
-  transformConversation,
+  loadRandomConversation,
+  loadPAN12RandomConversation,
 } from '../utils/pan12Loader.js'
 
 const TIMER_MIN_MS = 1000
 const TIMER_MAX_MS = 3000
-
-// Fallback: synthetic conversations if PAN12 fails
-const SYNTHETIC_CONVERSATIONS = [
-  '/conversations/conv_low.json',
-  '/conversations/conv_medium.json',
-  '/conversations/conv_high.json',
-]
 
 function randomInterval() {
   return Math.floor(Math.random() * (TIMER_MAX_MS - TIMER_MIN_MS + 1)) + TIMER_MIN_MS
@@ -136,22 +128,23 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
     setDemoFinished(false)
 
     try {
-      // Try to load PAN12 data first (real predatory conversations)
       if (!conversationUrl) {
         try {
-          console.log('[Demo] Loading PAN12 predatory conversation data...')
-          const pan12Conversations = await loadPAN12Data()
-          const selected = selectRandomConversation(pan12Conversations)
-          demoDataRef.current = transformConversation(selected)
-          console.log(`[Demo] Loaded PAN12 conversation: ${selected.id}`)
-        } catch (pan12Err) {
-          console.warn('[Demo] PAN12 load failed, falling back to synthetic conversations:', pan12Err)
-          // Fallback: load synthetic conversation from local JSON
-          const syntheticUrl = SYNTHETIC_CONVERSATIONS[
-            Math.floor(Math.random() * SYNTHETIC_CONVERSATIONS.length)
-          ]
-          demoDataRef.current = await loadConversation(syntheticUrl)
-          console.log('[Demo] Using synthetic conversation:', syntheticUrl)
+          console.log('[Demo] Loading conversation from random source (PAN12 or synthetic)...')
+          demoDataRef.current = await loadRandomConversation()
+          console.log('[Demo] Successfully loaded conversation')
+        } catch (err) {
+          console.error('[Demo] Could not load conversation from any source:', err)
+          return
+        }
+      } else if (conversationUrl === 'pan12') {
+        try {
+          console.log('[Demo] Loading from PAN12 dataset...')
+          demoDataRef.current = await loadPAN12RandomConversation()
+          console.log('[Demo] Successfully loaded PAN12 conversation')
+        } catch (err) {
+          console.error('[Demo] Could not load PAN12 conversation:', err)
+          return
         }
       } else {
         // Use provided conversation URL
@@ -233,6 +226,5 @@ export function useDemo({ onMessage, onAnalysis, onStrangerFirst }) {
     continueDemo,
     setInt: setIsInteractive,
     isInteractive: getIsInteractive,
-    CONVERSATIONS: SYNTHETIC_CONVERSATIONS 
   }
 }
