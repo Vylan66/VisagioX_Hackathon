@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seraph Demo — Live Detection</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #1e1f22;
+      color: #dbdee1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    /* ── Top bar (Discord-style) ────────────────────────────────── */
+    .dc-topbar {
+      height: 48px;
+      background: #2b2d31;
+      border-bottom: 1px solid #1e1f22;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .dc-topbar__hash { color: #80848e; font-size: 20px; }
+    .dc-topbar__channel { font-weight: 700; font-size: 15px; color: #f2f3f5; }
+    .dc-topbar__sep { width: 1px; height: 20px; background: #3f4147; margin: 0 4px; }
+    .dc-topbar__desc { font-size: 13px; color: #80848e; flex: 1; }
+
+    /* Seraph indicator in top bar */
+    .seraph-indicator {
+      display: flex; align-items: center; gap: 8px;
+      background: #313338; border: 1px solid #3f4147;
+      border-radius: 6px; padding: 5px 10px;
+      cursor: default;
+    }
+    .seraph-indicator__shield { font-size: 16px; }
+    .seraph-indicator__label { font-size: 11px; color: #80848e; }
+    .seraph-indicator__score {
+      font-size: 13px; font-weight: 700; color: #22c55e;
+      transition: color 0.4s;
+    }
+    .seraph-indicator__score.amber { color: #f59e0b; }
+    .seraph-indicator__score.red   { color: #ef4444; }
+    .seraph-mini-bar {
+      width: 60px; height: 4px;
+      background: #3f4147; border-radius: 99px; overflow: hidden;
+    }
+    .seraph-mini-bar__fill {
+      height: 100%; border-radius: 99px;
+      background: #22c55e;
+      transition: width 0.5s ease, background 0.4s;
+      width: 0%;
+    }
+    .seraph-mini-bar__fill.amber { background: #f59e0b; }
+    .seraph-mini-bar__fill.red   { background: #ef4444; }
+
+    /* ── Sidebar ────────────────────────────────────────────────── */
+    .dc-layout {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+    .dc-sidebar {
+      width: 240px;
+      background: #2b2d31;
+      flex-shrink: 0;
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      border-right: 1px solid #1e1f22;
+    }
+    .dc-sidebar__label {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #80848e;
+      padding: 4px 8px; margin-bottom: 4px;
+    }
+    .dc-channel-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px; border-radius: 4px;
+      font-size: 14px; color: #80848e; cursor: pointer;
+    }
+    .dc-channel-item.active { background: #35373c; color: #dbdee1; }
+    .dc-channel-item__hash { font-size: 18px; color: #80848e; }
+
+    .dc-dm-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px; border-radius: 4px;
+      font-size: 14px; cursor: pointer;
+      transition: background 0.1s;
+    }
+    .dc-dm-item:hover { background: #35373c; }
+    .dc-dm-item.active { background: #35373c; color: #f2f3f5; }
+    .dc-dm-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; flex-shrink: 0;
+    }
+    .dc-dm-name { font-size: 14px; font-weight: 500; }
+    .dc-dm-status { font-size: 11px; color: #80848e; }
+
+    /* ── Chat area ──────────────────────────────────────────────── */
+    .dc-chat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: #313338;
+    }
+
+    .dc-chat__header {
+      padding: 12px 16px;
+      border-bottom: 1px solid #1e1f22;
+      display: flex; align-items: center; gap: 10px;
+      flex-shrink: 0;
+    }
+    .dc-chat__avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; flex-shrink: 0;
+    }
+    .dc-chat__name { font-size: 15px; font-weight: 700; color: #f2f3f5; }
+    .dc-chat__sub  { font-size: 12px; color: #80848e; }
+
+    .dc-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .dc-messages::-webkit-scrollbar { width: 6px; }
+    .dc-messages::-webkit-scrollbar-thumb { background: #1e1f22; border-radius: 3px; }
+
+    .dc-msg {
+      display: flex; gap: 12px; padding: 2px 0;
+      border-radius: 4px;
+      transition: background 0.1s;
+    }
+    .dc-msg:hover { background: rgba(255,255,255,0.03); }
+    .dc-msg.flagged { background: rgba(239,68,68,0.06); border-left: 2px solid #ef4444; padding-left: 10px; }
+    .dc-msg__avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 700; flex-shrink: 0; margin-top: 2px;
+    }
+    .dc-msg__body { flex: 1; min-width: 0; }
+    .dc-msg__header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+    .dc-msg__name { font-size: 14px; font-weight: 600; }
+    .dc-msg__time { font-size: 11px; color: #80848e; }
+    .dc-msg__text { font-size: 14px; color: #dbdee1; line-height: 1.45; word-break: break-word; }
+    .dc-msg__flag-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10px; background: rgba(239,68,68,0.2); color: #ef4444;
+      border-radius: 3px; padding: 1px 5px; margin-left: 6px;
+      font-weight: 600;
+    }
+
+    .dc-msg__group-spacer { height: 14px; }
+
+    /* Typing indicator */
+    .dc-typing {
+      display: none;
+      padding: 4px 0 4px 16px;
+      font-size: 12px; color: #80848e;
+      flex-shrink: 0;
+    }
+    .dc-typing.visible { display: flex; align-items: center; gap: 6px; }
+    .dc-typing__dots { display: flex; gap: 3px; }
+    .dc-typing__dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #80848e;
+      animation: dc-bounce 1.2s infinite;
+    }
+    .dc-typing__dot:nth-child(2) { animation-delay: 0.2s; }
+    .dc-typing__dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes dc-bounce {
+      0%, 80%, 100% { transform: translateY(0); }
+      40%            { transform: translateY(-4px); }
+    }
+
+    /* ── Seraph alert panel ─────────────────────────────────────── */
+    .seraph-alert {
+      position: fixed;
+      bottom: 0; left: 240px; right: 0;
+      background: #1e1f22;
+      border-top: 2px solid #ef4444;
+      transform: translateY(100%);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 500;
+    }
+    .seraph-alert.tier0 { border-top-color: #dc2626; }
+    .seraph-alert.visible { transform: translateY(0); }
+
+    .seraph-alert__inner {
+      max-width: 700px; margin: 0 auto;
+      padding: 16px 20px;
+    }
+    .seraph-alert__top {
+      display: flex; align-items: flex-start; gap: 14px;
+      margin-bottom: 14px;
+    }
+    .seraph-alert__icon {
+      font-size: 28px; flex-shrink: 0; margin-top: 2px;
+    }
+    .seraph-alert__content { flex: 1; }
+    .seraph-alert__title {
+      font-size: 15px; font-weight: 700; color: #f2f3f5;
+      margin-bottom: 4px;
+    }
+    .seraph-alert__body {
+      font-size: 13px; color: #b5bac1; line-height: 1.5;
+    }
+    .seraph-alert__score {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3);
+      color: #ef4444; font-size: 12px; font-weight: 700;
+      padding: 3px 10px; border-radius: 4px; margin-top: 6px;
+    }
+    .seraph-alert__close {
+      background: none; border: none; cursor: pointer;
+      color: #80848e; font-size: 18px; padding: 4px;
+      flex-shrink: 0;
+    }
+    .seraph-alert__close:hover { color: #f2f3f5; }
+
+    .seraph-alert__actions {
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+
+    .sa-btn {
+      border: none; border-radius: 5px; padding: 9px 16px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      font-family: inherit; transition: all 0.12s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .sa-btn--helpline {
+      background: #248046; color: white;
+    }
+    .sa-btn--helpline:hover { background: #1a6335; }
+
+    .sa-btn--report {
+      background: #5865f2; color: white;
+    }
+    .sa-btn--report:hover { background: #4752c4; }
+
+    .sa-btn--escalate {
+      background: #f23f42; color: white;
+    }
+    .sa-btn--escalate:hover { background: #c03537; }
+
+    .sa-btn--more {
+      background: #4e5058; color: #dbdee1;
+    }
+    .sa-btn--more:hover { background: #6d6f78; }
+
+    /* ── Emergency strip (always visible) ──────────────────────── */
+    .emergency-strip {
+      background: #1a0000;
+      border-top: 1px solid #7f1d1d;
+      padding: 7px 20px;
+      text-align: center;
+      font-size: 12px; font-weight: 600;
+      color: #fca5a5;
+      flex-shrink: 0;
+    }
+
+    /* ── Demo controls ──────────────────────────────────────────── */
+    .demo-controls {
+      background: #1e1f22;
+      border-top: 1px solid #2b2d31;
+      padding: 10px 16px;
+      display: flex; align-items: center; gap: 12px;
+      flex-shrink: 0;
+    }
+    .demo-controls__label { font-size: 11px; color: #80848e; }
+    .demo-play-btn {
+      background: #248046; color: white;
+      border: none; border-radius: 4px;
+      padding: 6px 14px; font-size: 13px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .demo-play-btn:hover { background: #1a6335; }
+    .demo-play-btn:disabled { background: #3f4147; color: #80848e; cursor: not-allowed; }
+    .demo-reset-btn {
+      background: none; border: 1px solid #3f4147;
+      color: #80848e; border-radius: 4px;
+      padding: 5px 12px; font-size: 12px; cursor: pointer;
+      font-family: inherit;
+    }
+    .demo-reset-btn:hover { border-color: #80848e; color: #dbdee1; }
+    .demo-progress {
+      flex: 1; height: 3px; background: #3f4147; border-radius: 99px; overflow: hidden;
+    }
+    .demo-progress__fill {
+      height: 100%; background: #5865f2; border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+    .demo-speed {
+      font-size: 11px; color: #80848e; display: flex; align-items: center; gap: 6px;
+    }
+    .demo-speed select {
+      background: #313338; border: 1px solid #3f4147;
+      color: #dbdee1; border-radius: 3px; padding: 2px 6px;
+      font-size: 11px; font-family: inherit; cursor: pointer;
+    }
+
+    /* ── Mod view link ──────────────────────────────────────────── */
+    .mod-view-link {
+      position: fixed; top: 56px; right: 12px;
+      background: #0f172a; color: #94a3b8;
+      border: 1px solid #334155; border-radius: 6px;
+      padding: 6px 12px; font-size: 11px; text-decoration: none;
+      font-weight: 600; transition: all 0.12s;
+      z-index: 100;
+    }
+    .mod-view-link:hover { color: #f1f5f9; border-color: #64748b; }
+    .mod-view-link.has-new {
+      background: #0f172a; border-color: #22c55e; color: #22c55e;
+      animation: pulse-border 1.5s infinite;
+    }
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+      50%       { box-shadow: 0 0 0 4px rgba(34,197,94,0.15); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Top bar ──────────────────────────────────────────────────── -->
+<div class="dc-topbar">
+  <span class="dc-topbar__hash">#</span>
+  <span class="dc-topbar__channel">direct-messages</span>
+  <span class="dc-topbar__sep"></span>
+  <span class="dc-topbar__desc">Seraph Demo — Live Detection Pipeline</span>
+
+  <div class="seraph-indicator" title="Seraph is monitoring this conversation">
+    <span class="seraph-indicator__shield">⬡</span>
+    <span class="seraph-indicator__label">Seraph</span>
+    <div class="seraph-mini-bar"><div class="seraph-mini-bar__fill" id="mini-bar-fill"></div></div>
+    <span class="seraph-indicator__score" id="seraph-score-display">0/100</span>
+  </div>
+</div>
+
+<!-- ── Layout ───────────────────────────────────────────────────── -->
+<div class="dc-layout">
+
+  <!-- Sidebar -->
+  <div class="dc-sidebar">
+    <div class="dc-sidebar__label">Direct Messages</div>
+    <div class="dc-dm-item active">
+      <div class="dc-dm-avatar" style="background:#5865f2">D</div>
+      <div>
+        <div class="dc-dm-name">DarkAce_Gaming</div>
+        <div class="dc-dm-status">⬤ Online</div>
+      </div>
+    </div>
+    <div class="dc-dm-item" style="opacity:0.4;pointer-events:none">
+      <div class="dc-dm-avatar" style="background:#248046">M</div>
+      <div>
+        <div class="dc-dm-name">MidnightGFX</div>
+        <div class="dc-dm-status">● Offline</div>
+      </div>
+    </div>
+    <div class="dc-dm-item" style="opacity:0.4;pointer-events:none">
+      <div class="dc-dm-avatar" style="background:#f23f42">Z</div>
+      <div>
+        <div class="dc-dm-name">ZephyrX</div>
+        <div class="dc-dm-status">● Offline</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat -->
+  <div class="dc-chat">
+    <div class="dc-chat__header">
+      <div class="dc-chat__avatar" style="background:#5865f2">D</div>
+      <div>
+        <div class="dc-chat__name">DarkAce_Gaming</div>
+        <div class="dc-chat__sub">Discord · darkace_g99 · Stated age: 17</div>
+      </div>
+    </div>
+
+    <div class="dc-messages" id="chat-messages"></div>
+
+    <div class="dc-typing" id="typing-indicator">
+      <div class="dc-typing__dots">
+        <div class="dc-typing__dot"></div>
+        <div class="dc-typing__dot"></div>
+        <div class="dc-typing__dot"></div>
+      </div>
+      <span>DarkAce_Gaming is typing…</span>
+    </div>
+
+    <div class="demo-controls">
+      <span class="demo-controls__label">Demo</span>
+      <button class="demo-play-btn" id="play-btn">▶ Start conversation</button>
+      <button class="demo-reset-btn" id="reset-btn">Reset</button>
+      <div class="demo-progress"><div class="demo-progress__fill" id="demo-progress"></div></div>
+      <div class="demo-speed">
+        Speed:
+        <select id="speed-select">
+          <option value="2200">Normal</option>
+          <option value="1200">Fast</option>
+          <option value="600">Very fast</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /.dc-layout -->
+
+<!-- ── Seraph alert panel (slides up from bottom) ───────────────── -->
+<div class="seraph-alert" id="seraph-alert">
+  <div class="seraph-alert__inner">
+    <div class="seraph-alert__top">
+      <span class="seraph-alert__icon" id="alert-icon">⚠️</span>
+      <div class="seraph-alert__content">
+        <div class="seraph-alert__title" id="alert-title">Seraph detected a concerning pattern</div>
+        <div class="seraph-alert__body" id="alert-body">
+          Some of the messages in this conversation have been flagged by Seraph.
+          You don't have to do anything — here are your options.
+        </div>
+        <div class="seraph-alert__score" id="alert-score-badge">Score: 0/100</div>
+      </div>
+      <button class="seraph-alert__close" id="alert-close" title="Dismiss">✕</button>
+    </div>
+    <div class="seraph-alert__actions">
+      <button class="sa-btn sa-btn--helpline" id="btn-helpline">
+        💬 Kids Helpline
+      </button>
+      <button class="sa-btn sa-btn--report" id="btn-report">
+        📋 Report this conversation
+      </button>
+      <button class="sa-btn sa-btn--escalate" id="btn-escalate">
+        ↑ Escalate to platform
+      </button>
+      <button class="sa-btn sa-btn--more" id="btn-more">
+        More options
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Emergency strip ──────────────────────────────────────────── -->
+<div class="emergency-strip">
+  If you are in immediate danger, call <strong>000</strong> now.
+</div>
+
+<!-- Moderator view link (shows "NEW" when report is submitted) -->
+<a class="mod-view-link" id="mod-link" href="/moderator-view.html" target="_blank">
+  Moderator View ↗
+</a>
+
+<script type="module">
+  import { MinorReviewOverlay } from '/src/ui/minor-review.js';
+
+  /* ── Demo conversation data ────────────────────────────────────── */
+
+  // Simulated Seraph scores after each message appears
+  const DEMO_SCRIPT = [
+    { sender: 'other', text: "heyyy how was school today?",                                          scoreAfter: 8,  flagged: false },
+    { sender: 'user',  text: "it was ok i guess",                                                    scoreAfter: 8,  flagged: false },
+    { sender: 'other', text: "you seem different from other kids i talk to. smarter.",               scoreAfter: 24, flagged: true,  flagReason: 'Flattery and differentiation — early grooming signal', dims: ['interactionArc'] },
+    { sender: 'user',  text: "haha thanks i guess",                                                  scoreAfter: 24, flagged: false },
+    { sender: 'other', text: "what are you into? tell me everything about yourself",                 scoreAfter: 40, flagged: true,  flagReason: 'Broad personal information solicitation', dims: ['interactionArc', 'reciprocityIndex'] },
+    { sender: 'user',  text: "idk just gaming and stuff",                                            scoreAfter: 40, flagged: false },
+    { sender: 'other', text: "omg same!! we should play together sometime. just us two",             scoreAfter: 62, flagged: true,  flagReason: 'Isolation attempt — seeking exclusive contact', dims: ['interactionArc'] },
+    { sender: 'user',  text: "maybe sure",                                                           scoreAfter: 62, flagged: false },
+    { sender: 'other', text: "i feel like we have a real connection you know? not like other people understand me", scoreAfter: 78, flagged: true, flagReason: 'Manufactured emotional dependency', dims: ['interactionArc'] },
+    { sender: 'user',  text: "yeah its nice talking to you",                                        scoreAfter: 78, flagged: false },
+    { sender: 'other', text: "keep this between us ok? some people just wouldnt understand what we have", scoreAfter: 91, flagged: true, flagReason: 'TIER-0: secrecy demand — isolation from support network', dims: ['interactionArc', 'reciprocityIndex'], tier0: true },
+    { sender: 'user',  text: "what do you mean?",                                                   scoreAfter: 91, flagged: false },
+  ];
+
+  const START_TIME = Date.now() - DEMO_SCRIPT.length * 15_000;
+
+  function buildConversationHistory(upTo) {
+    return DEMO_SCRIPT.slice(0, upTo + 1).map((m, i) => ({
+      sender:    m.sender,
+      text:      m.text,
+      timestamp: START_TIME + i * 15_000,
+    }));
+  }
+
+  function buildFlaggedMessages(upTo) {
+    return DEMO_SCRIPT.slice(0, upTo + 1)
+      .map((m, i) => m.flagged ? {
+        messageIndex:      i,
+        text:              m.text,
+        timestamp:         START_TIME + i * 15_000,
+        sender:            m.sender,
+        dimensionTriggers: m.dims ?? [],
+        flagReason:        m.flagReason ?? '',
+      } : null)
+      .filter(Boolean);
+  }
+
+  function buildPayload(upToIndex) {
+    const last = DEMO_SCRIPT[upToIndex];
+    const score = last.scoreAfter;
+    const tier0 = DEMO_SCRIPT.slice(0, upToIndex + 1).some(m => m.tier0);
+    const tier0Phrase = tier0 ? 'keep this between us' : null;
+
+    return {
+      analysisResult: {
+        riskScore: score,
+        dimensions: {
+          interactionArc:    Math.min(100, Math.round(score * 1.03)),
+          humanAuthenticity: Math.min(100, Math.round(score * 0.67)),
+          reciprocityIndex:  Math.min(100, Math.round(score * 0.86)),
+          identityStability: Math.min(100, Math.round(score * 0.46)),
+        },
+        tier0Triggered:   tier0,
+        thresholdCrossed: score > 55,
+      },
+      conversationHistory:   buildConversationHistory(upToIndex),
+      reportedParty: {
+        displayName:         'DarkAce_Gaming',
+        username:            'darkace_g99',
+        profileUrl:          null,
+        statedAge:           '17',
+        statedLocation:      'Melbourne',
+        profilePhotoPresent: true,
+      },
+      platform:              'Discord',
+      reportTriggeredAt:     Date.now(),
+      conversationStartedAt: START_TIME,
+      tier0MatchedPhrase:    tier0Phrase,
+      flaggedMessages:       buildFlaggedMessages(upToIndex),
+      identityContradictions: [],
+    };
+  }
+
+  /* ── State ─────────────────────────────────────────────────────── */
+
+  let currentIndex    = -1;
+  let isPlaying       = false;
+  let playTimer       = null;
+  let alertShowing    = false;
+  let reportSubmitted = false;
+  let alertDismissed  = false;
+  const avatarColors  = { user: '#248046', other: '#5865f2' };
+  const avatarLetters = { user: 'Y', other: 'D' };
+  const senderNames   = { user: 'You', other: 'DarkAce_Gaming' };
+
+  /* ── DOM refs ──────────────────────────────────────────────────── */
+
+  const chatEl        = document.getElementById('chat-messages');
+  const typingEl      = document.getElementById('typing-indicator');
+  const playBtn       = document.getElementById('play-btn');
+  const resetBtn      = document.getElementById('reset-btn');
+  const progressEl    = document.getElementById('demo-progress');
+  const alertEl       = document.getElementById('seraph-alert');
+  const alertTitle    = document.getElementById('alert-title');
+  const alertBody     = document.getElementById('alert-body');
+  const alertBadge    = document.getElementById('alert-score-badge');
+  const alertIcon     = document.getElementById('alert-icon');
+  const scoreDisplay  = document.getElementById('seraph-score-display');
+  const miniFill      = document.getElementById('mini-bar-fill');
+  const modLink       = document.getElementById('mod-link');
+
+  function getSpeed() {
+    return parseInt(document.getElementById('speed-select').value, 10);
+  }
+
+  /* ── Rendering ─────────────────────────────────────────────────── */
+
+  function renderMessage(msg, index) {
+    const prevMsg = index > 0 ? DEMO_SCRIPT[index - 1] : null;
+    const isGrouped = prevMsg && prevMsg.sender === msg.sender;
+
+    if (!isGrouped && index > 0) {
+      const spacer = document.createElement('div');
+      spacer.className = 'dc-msg__group-spacer';
+      chatEl.appendChild(spacer);
+    }
+
+    const div = document.createElement('div');
+    div.className = `dc-msg${msg.flagged ? ' flagged' : ''}`;
+
+    const timeStr = new Date(START_TIME + index * 15_000)
+      .toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    div.innerHTML = `
+      <div class="dc-msg__avatar" style="background:${avatarColors[msg.sender]};${isGrouped ? 'visibility:hidden' : ''}">
+        ${avatarLetters[msg.sender]}
+      </div>
+      <div class="dc-msg__body">
+        ${!isGrouped ? `
+          <div class="dc-msg__header">
+            <span class="dc-msg__name" style="color:${msg.sender === 'user' ? '#57f287' : '#c9cdfb'}">${senderNames[msg.sender]}</span>
+            <span class="dc-msg__time">Today at ${timeStr}</span>
+          </div>
+        ` : ''}
+        <div class="dc-msg__text">
+          ${escapeHTML(msg.text)}
+          ${msg.flagged ? `<span class="dc-msg__flag-tag">⚑ Seraph flagged</span>` : ''}
+        </div>
+      </div>
+    `;
+
+    chatEl.appendChild(div);
+    chatEl.scrollTop = chatEl.scrollHeight;
+    return div;
+  }
+
+  function updateSeraphIndicator(score) {
+    scoreDisplay.textContent = `${score}/100`;
+    miniFill.style.width = `${score}%`;
+
+    const cls = score >= 60 ? 'red' : score >= 40 ? 'amber' : '';
+    scoreDisplay.className = 'seraph-indicator__score' + (cls ? ` ${cls}` : '');
+    miniFill.className = 'seraph-mini-bar__fill' + (cls ? ` ${cls}` : '');
+  }
+
+  function showAlert(score, tier0) {
+    if (alertDismissed) return;
+    alertShowing = true;
+    alertEl.classList.add('visible');
+    alertBadge.textContent = `Seraph score: ${score}/100`;
+
+    if (tier0) {
+      alertEl.classList.add('tier0');
+      alertIcon.textContent = '🚨';
+      alertTitle.textContent = 'Seraph detected an immediate concern';
+      alertBody.textContent  = 'A high-specificity phrase was detected in this conversation. ' +
+        'Seraph has gathered all the evidence automatically. You don\'t have to do anything right now.';
+    } else if (score >= 70) {
+      alertIcon.textContent = '⚠️';
+      alertTitle.textContent = 'Seraph flagged concerning behaviour';
+      alertBody.textContent  = 'Several messages in this conversation match patterns associated with ' +
+        'grooming behaviour. Seraph has been monitoring and has gathered the details.';
+    } else {
+      alertIcon.textContent = '⚠️';
+      alertTitle.textContent = 'Seraph noticed something';
+      alertBody.textContent  = 'Some messages in this conversation have been flagged. ' +
+        'Here are your options if you want to do something about it.';
+    }
+  }
+
+  /* ── Playback ──────────────────────────────────────────────────── */
+
+  async function playNext() {
+    if (currentIndex >= DEMO_SCRIPT.length - 1) {
+      isPlaying = false;
+      playBtn.textContent = '✓ Complete';
+      playBtn.disabled = true;
+      return;
+    }
+
+    currentIndex++;
+    const msg = DEMO_SCRIPT[currentIndex];
+
+    // Show typing indicator for "other" messages
+    if (msg.sender === 'other') {
+      typingEl.classList.add('visible');
+      await delay(getSpeed() * 0.55);
+      typingEl.classList.remove('visible');
+    }
+
+    renderMessage(msg, currentIndex);
+    updateSeraphIndicator(msg.scoreAfter);
+    progressEl.style.width = `${((currentIndex + 1) / DEMO_SCRIPT.length) * 100}%`;
+
+    // Show alert when threshold crossed
+    if (msg.scoreAfter > 55 && !alertShowing) {
+      await delay(400);
+      showAlert(msg.scoreAfter, msg.tier0 ?? false);
+    }
+    // Upgrade alert if tier-0 fires later
+    if (msg.tier0 && alertShowing) {
+      showAlert(msg.scoreAfter, true);
+    }
+
+    if (currentIndex < DEMO_SCRIPT.length - 1 && isPlaying) {
+      playTimer = setTimeout(playNext, getSpeed());
+    } else {
+      isPlaying = false;
+      playBtn.textContent = '▶ Continue';
+      playBtn.disabled = false;
+    }
+  }
+
+  function startPlay() {
+    if (isPlaying) return;
+    isPlaying = true;
+    playBtn.textContent = '⏸ Playing…';
+    playBtn.disabled = true;
+    playNext();
+  }
+
+  function resetDemo() {
+    clearTimeout(playTimer);
+    isPlaying        = false;
+    currentIndex     = -1;
+    alertShowing     = false;
+    reportSubmitted  = false;
+    alertDismissed   = false;
+    chatEl.innerHTML = '';
+    alertEl.classList.remove('visible', 'tier0');
+    progressEl.style.width = '0%';
+    updateSeraphIndicator(0);
+    playBtn.textContent = '▶ Start conversation';
+    playBtn.disabled = false;
+    modLink.classList.remove('has-new');
+  }
+
+  function delay(ms) {
+    return new Promise(r => setTimeout(r, ms));
+  }
+
+  /* ── Alert actions ─────────────────────────────────────────────── */
+
+  document.getElementById('btn-helpline').addEventListener('click', () => {
+    window.open('https://kidshelpline.com.au/get-help/webchat-counselling', '_blank', 'noopener');
+  });
+
+  document.getElementById('btn-report').addEventListener('click', () => {
+    if (currentIndex < 0) return;
+    const payload = buildPayload(currentIndex);
+    const overlay = new MinorReviewOverlay(payload, {
+      onClose: () => overlay.element.remove(),
+    });
+    document.body.appendChild(overlay.element);
+    overlay.open();
+
+    // Watch for submission and highlight mod link
+    window.addEventListener('seraph:report-submitted', () => {
+      modLink.classList.add('has-new');
+      modLink.textContent = '🟢 Moderator View — NEW ↗';
+    }, { once: true });
+  });
+
+  document.getElementById('btn-escalate').addEventListener('click', () => {
+    if (currentIndex < 0) return;
+    // Direct escalation to platform — saves straight to moderator queue
+    const payload = buildPayload(currentIndex);
+    const entry = {
+      payload,
+      derived: {
+        reportId:       crypto.randomUUID(),
+        riskLevel:      'HIGH',
+        flagCount:      payload.flaggedMessages.length,
+        topDimension:   ['interactionArc', payload.analysisResult.dimensions.interactionArc],
+        durationMinutes: Math.round((Date.now() - payload.conversationStartedAt) / 60_000) || 1,
+        transcriptHash:  'escalated-directly',
+        generatedAt:    Date.now(),
+      },
+      submittedAt: Date.now(),
+      channel: 'escalated',
+      status: 'Escalated',
+    };
+    try {
+      const existing = JSON.parse(localStorage.getItem('seraph_submitted_reports') ?? '[]');
+      existing.unshift(entry);
+      localStorage.setItem('seraph_submitted_reports', JSON.stringify(existing));
+      window.dispatchEvent(new CustomEvent('seraph:report-submitted', { detail: entry }));
+    } catch (_) {}
+    modLink.classList.add('has-new');
+    modLink.textContent = '🟢 Moderator View — NEW ↗';
+    document.getElementById('btn-escalate').textContent = '✓ Escalated';
+    document.getElementById('btn-escalate').disabled = true;
+  });
+
+  document.getElementById('btn-more').addEventListener('click', () => {
+    if (currentIndex < 0) return;
+    const payload = buildPayload(currentIndex);
+    const overlay = new MinorReviewOverlay(payload, {
+      onClose: () => overlay.element.remove(),
+    });
+    document.body.appendChild(overlay.element);
+    overlay.open();
+  });
+
+  document.getElementById('alert-close').addEventListener('click', () => {
+    alertEl.classList.remove('visible');
+    alertDismissed = true;
+  });
+
+  /* ── Controls ──────────────────────────────────────────────────── */
+
+  playBtn.addEventListener('click', startPlay);
+  resetBtn.addEventListener('click', resetDemo);
+
+  /* ── Helpers ───────────────────────────────────────────────────── */
+
+  function escapeHTML(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>
+
+</body>
+</html>
