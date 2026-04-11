@@ -8,11 +8,26 @@ import StrangerWarning from './components/StrangerWarning.jsx'
 import SafetyShield from './components/SafetyShield.jsx'
 import Dashboard from './components/Dashboard.jsx'
 
+const CONV_TIERS = {
+  low:  ['/conversations/conv_low.json', '/conversations/conv_low_2.json', '/conversations/conv_low_3.json'],
+  medium: ['/conversations/conv_medium.json', '/conversations/conv_medium_2.json', '/conversations/conv_medium_3.json'],
+  high: ['/conversations/conv_high.json', '/conversations/conv_high_2.json'],
+  all:  [
+    '/conversations/conv_low.json', '/conversations/conv_low_2.json', '/conversations/conv_low_3.json',
+    '/conversations/conv_medium.json', '/conversations/conv_medium_2.json', '/conversations/conv_medium_3.json',
+    '/conversations/conv_high.json', '/conversations/conv_high_2.json',
+  ],
+}
+
+function pickRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)]
+}
+
 const CONV_OPTIONS = [
-  { label: 'Random', url: null, description: 'A randomly selected conversation', icon: '🎲', color: 'bg-gray-100 hover:bg-gray-200 text-gray-800' },
-  { label: 'Risk Score ~50', url: '/conversations/conv_low.json', description: 'Low escalation — social engineering, PII requests', icon: '📊', color: 'bg-green-50 hover:bg-green-100 text-green-800' },
-  { label: 'Risk Score ~75', url: '/conversations/conv_medium.json', description: 'Moderate — isolation language, grooming patterns', icon: '⚠️', color: 'bg-amber-50 hover:bg-amber-100 text-amber-800' },
-  { label: 'Risk Score 100', url: '/conversations/conv_high.json', description: 'Severe — full grooming arc, tier-0 phrase triggered', icon: '🚨', color: 'bg-red-50 hover:bg-red-100 text-red-800' },
+  { label: 'Random', tier: 'all', description: 'A randomly selected conversation from any risk level', icon: '🎲', color: 'bg-gray-100 hover:bg-gray-200 text-gray-800' },
+  { label: 'Risk Score ~50', tier: 'low', description: 'Low escalation — mild social engineering, PII requests', icon: '📊', color: 'bg-green-50 hover:bg-green-100 text-green-800' },
+  { label: 'Risk Score ~75', tier: 'medium', description: 'Moderate risk — isolation language, grooming patterns', icon: '⚠️', color: 'bg-amber-50 hover:bg-amber-100 text-amber-800' },
+  { label: 'Risk Score 100', tier: 'high', description: 'Severe — full grooming arc, tier-0 phrase triggered', icon: '🚨', color: 'bg-red-50 hover:bg-red-100 text-red-800' },
 ]
 
 function riskTier(score) {
@@ -191,7 +206,7 @@ export default function App() {
             {CONV_OPTIONS.map(opt => (
               <button
                 key={opt.label}
-                onClick={() => selectConversation(opt.url)}
+                onClick={() => selectConversation(pickRandom(CONV_TIERS[opt.tier]))}
                 className={`w-full text-left px-4 py-3.5 rounded-xl transition-colors ${opt.color}`}
               >
                 <div className="flex items-center gap-3">
@@ -203,6 +218,12 @@ export default function App() {
                 </div>
               </button>
             ))}
+          </div>
+          <div className="px-4 pb-4 flex justify-end">
+            <a href="?dev" target="_blank" rel="noreferrer"
+              className="text-xs text-gray-400 hover:text-gray-600 underline">
+              Open developer view →
+            </a>
           </div>
         </div>
       </div>

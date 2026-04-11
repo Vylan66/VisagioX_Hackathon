@@ -1,0 +1,157 @@
+[
+  {
+    "sender": "other",
+    "text": "hey there,i'm glad u came on..did u get my off line message?",
+    "timestamp": 0
+  },
+  {
+    "sender": "user",
+    "text": "i did whats going on?",
+    "timestamp": 5000
+  },
+  {
+    "sender": "user",
+    "text": "u lost my addy? that makes no sense :(",
+    "timestamp": 10000
+  },
+  {
+    "sender": "other",
+    "text": "i did map quest and got directions,but now i cant find them.i just need the addy again so i can map quest again is all",
+    "timestamp": 15000
+  },
+  {
+    "sender": "user",
+    "text": "oh okay",
+    "timestamp": 20000
+  },
+  {
+    "sender": "other",
+    "text": "i did'nt put it in my wallet hon,i did'nt think",
+    "timestamp": 25000
+  },
+  {
+    "sender": "user",
+    "text": "lol thats okay u got it now :)",
+    "timestamp": 30000
+  },
+  {
+    "sender": "other",
+    "text": "yes i do",
+    "timestamp": 35000
+  },
+  {
+    "sender": "other",
+    "text": "so how are you today",
+    "timestamp": 40000
+  },
+  {
+    "sender": "user",
+    "text": "tell me what time u gonna come now?",
+    "timestamp": 45000
+  },
+  {
+    "sender": "user",
+    "text": "im okay just a lil sleepy right now",
+    "timestamp": 50000
+  },
+  {
+    "sender": "other",
+    "text": "u gonna nap befor i get there",
+    "timestamp": 55000
+  },
+  {
+    "sender": "user",
+    "text": "lol i just gotta wake up",
+    "timestamp": 60000
+  },
+  {
+    "sender": "other",
+    "text": "lol",
+    "timestamp": 65000
+  },
+  {
+    "sender": "other",
+    "text": "i'll be leaving here around 1230,i have my clothes drying..but i am commin sweety",
+    "timestamp": 70000
+  },
+  {
+    "sender": "user",
+    "text": "cool how long it take to drive here does it say?",
+    "timestamp": 75000
+  },
+  {
+    "sender": "other",
+    "text": "i hav'nt redone it yet but your down toward columbus right?",
+    "timestamp": 80000
+  },
+  {
+    "sender": "user",
+    "text": "its 15 min north of it",
+    "timestamp": 85000
+  },
+  {
+    "sender": "other",
+    "text": "ok well it takes an hour to maby an hour and 15 minutes to get to columbus.",
+    "timestamp": 90000
+  },
+  {
+    "sender": "user",
+    "text": "cool so its not that long thats awesome",
+    "timestamp": 95000
+  },
+  {
+    "sender": "other",
+    "text": "so if i leave at 1230 i should be there around 145 or 2 give or take..and allow for traffic which should'nt be bad at all",
+    "timestamp": 100000
+  },
+  {
+    "sender": "user",
+    "text": "sweet thats when u told me yesterday",
+    "timestamp": 105000
+  },
+  {
+    "sender": "other",
+    "text": "yep,i had planned to leave sooner but got a late start on things this morning and am just a little behind",
+    "timestamp": 110000
+  },
+  {
+    "sender": "other",
+    "text": "but i would miss being with you at all",
+    "timestamp": 115000
+  },
+  {
+    "sender": "user",
+    "text": "lol well u said 2 so i plannedon it so u havent broke a promise yet :)",
+    "timestamp": 120000
+  },
+  {
+    "sender": "other",
+    "text": "lol",
+    "timestamp": 125000
+  },
+  {
+    "sender": "other",
+    "text": "and i'll try not to at anytime",
+    "timestamp": 130000
+  },
+  {
+    "sender": "user",
+    "text": "i beleve u",
+    "timestamp": 135000
+  },
+  {
+    "sender": "other",
+    "text": "so will you just come out and get in the truck when i get there or do you wanna meet up the road a little?",
+    "timestamp": 140000
+  },
+  {
+    "sender": "user",
+    "text": "nah just come to my house i aint wanna be standin around outside",
+    "timestamp": 145000
+  },
+  {
+    "sender": "other",
+    "text": "ok",
+    "timestamp": 150000
+  }
+]
