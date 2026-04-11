@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:api.github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(rm \"C:/Users/Me/.claude/skills/everything-claude-code/SKILL.md\")",
+      "Bash(rmdir \"C:/Users/Me/.claude/skills/everything-claude-code\")",
+      "Bash(rm \"C:/Users/Me/.claude/commands/everything-claude-code.md\")"
+    ]
+  }
+}
