@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
+import { MinorReviewOverlay } from '../../src/ui/minor-review.js'
 import { useDemo } from './hooks/useDemo.js'
 import SDKLoadingScreen from './components/SDKLoadingScreen.jsx'
 import ChatHeader from './components/ChatHeader.jsx'
@@ -133,22 +134,41 @@ export default function App() {
 
   // ── Report generation ────────────────────────────────────────────
   function handleGenerateReport() {
-    const report = {
-      generatedAt: new Date().toISOString(),
-      conversation: messages,
-      analysis: analysisResult,
+    if (!analysisResult) return
+
+    const payload = {
+      analysisResult: {
+        riskScore:        analysisResult.riskScore,
+        dimensions:       analysisResult.dimensions,
+        tier0Triggered:   analysisResult.tier0Triggered,
+        thresholdCrossed: analysisResult.thresholdCrossed,
+      },
+      conversationHistory:    messages,
+      reportedParty: {
+        displayName:          'Unknown',
+        username:             'unknown_user',
+        profileUrl:           null,
+        statedAge:            null,
+        statedLocation:       null,
+        profilePhotoPresent:  false,
+      },
+      platform:               'Seraph Demo Platform',
+      reportTriggeredAt:      Date.now(),
+      conversationStartedAt:  messages[0]?.timestamp ?? Date.now(),
+      tier0MatchedPhrase:     analysisResult.tier0Phrase ?? null,
+      flaggedMessages:        [],
+      identityContradictions: [],
     }
-    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `seraph-report-${Date.now()}.json`
-    a.click()
-    URL.revokeObjectURL(url)
+
+    const overlay = new MinorReviewOverlay(payload, {
+      onClose: () => overlay.element.remove(),
+    })
+    document.body.appendChild(overlay.element)
+    overlay.open()
+
     setReportGenerated(true)
     setShieldActive(true)
     setActionTaken(true)
-    // Shrink dashboard back after action
     setDashboardSize('partial')
   }
 
