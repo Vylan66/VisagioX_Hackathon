@@ -198,7 +198,7 @@ export default function App() {
   }
 
   // ── Report generation ────────────────────────────────────────────
-  function handleGenerateReport() {
+  function handleGenerateReport(annotations) {
     if (!analysisResult) return
 
     setReportPayload({
@@ -223,6 +223,7 @@ export default function App() {
       tier0MatchedPhrase:     analysisResult.tier0Phrase ?? null,
       flaggedMessages:        [],
       identityContradictions: [],
+      userAnnotations:        annotations ?? null,
     })
 
     setReportGenerated(true)
