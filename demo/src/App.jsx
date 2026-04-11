@@ -1,5 +1,4 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { MinorReviewOverlay } from '../../src/ui/minor-review.js'
 import { useDemo } from './hooks/useDemo.js'
 import SDKLoadingScreen from './components/SDKLoadingScreen.jsx'
 import ChatHeader from './components/ChatHeader.jsx'
@@ -53,6 +52,7 @@ export default function App() {
   // ── Action tracking (for critical lock) ─────────────────────────
   const [actionTaken, setActionTaken] = useState(false)
   const [reportGenerated, setReportGenerated] = useState(false)
+  const [reportPayload, setReportPayload] = useState(null)
 
   // ── Layer 4: Safety Shield ───────────────────────────────────────
   const [shieldActive, setShieldActive] = useState(false)
@@ -115,6 +115,7 @@ export default function App() {
     setShowStrangerWarning(false)
     setActionTaken(false)
     setReportGenerated(false)
+    setReportPayload(null)
     setShieldActive(false)
     setPendingMessage(null)
     setConversationBlocked(false)
@@ -136,7 +137,7 @@ export default function App() {
   function handleGenerateReport() {
     if (!analysisResult) return
 
-    const payload = {
+    setReportPayload({
       analysisResult: {
         riskScore:        analysisResult.riskScore,
         dimensions:       analysisResult.dimensions,
@@ -158,18 +159,13 @@ export default function App() {
       tier0MatchedPhrase:     analysisResult.tier0Phrase ?? null,
       flaggedMessages:        [],
       identityContradictions: [],
-    }
-
-    const overlay = new MinorReviewOverlay(payload, {
-      onClose: () => overlay.element.remove(),
     })
-    document.body.appendChild(overlay.element)
-    overlay.open()
 
     setReportGenerated(true)
     setShieldActive(true)
     setActionTaken(true)
     setDashboardSize('partial')
+    setDashboardOpen(true)
   }
 
   function handleHelplineClick() {
@@ -319,6 +315,7 @@ export default function App() {
           onClose={tier === 'critical' && !actionTaken ? null : () => setDashboardOpen(false)}
           onGenerateReport={handleGenerateReport}
           onHelplineClick={handleHelplineClick}
+          reportPayload={reportPayload}
         />
       )}
     </div>
