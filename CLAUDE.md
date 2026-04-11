@@ -4,73 +4,107 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Seraph** — a real-time online grooming detection SDK and demo app built for the VisagioX Hackathon. It analyses chat conversation history and returns a risk score with per-dimension breakdown.
+Seraph — a grooming detection SDK integrated into a purpose-built demo chat platform for a child safety hackathon.
+
+This repository contains two components:
+1. **Evidence report generation system** — derives and exports a structured evidence report from a `ReportPayload`
+2. **Moderator and investigator platform view** — professional case management UI at `/moderator-view`
+
+## Do NOT touch
+
+- `/sdk/` — the detection engine is built separately. Do not modify any file under sdk/.
 
 ## Repository Structure
 
 ```
-sdk/          — seraph-sdk (Node.js ESM, no bundler needed)
-demo/         — React + Vite + Tailwind UI (consumes sdk/ directly)
-data/         — PAN12 benchmark dataset (not committed) and test fixtures
+sdk/                     — Seraph SDK (DO NOT TOUCH)
+demo/
+  src/
+    styles/tokens.css    — Design tokens. Two palettes: .seraph-minor and .seraph-moderator
+    report/
+      payload.js         — ReportPayload JSDoc contract and createEmptyPayload()
+      metadata.js        — deriveReportMetadata(), formatTimestamp(), formatTime(), dimensionTier()
+      narrative.js       — generateNarrativeSummary() — 3+ template variants per risk level
+      dimensions.js      — getDimensionExplanation() — 12 templates (4 dims × 3 tiers)
+      actions.js         — generateRecommendedActions()
+      pdf.js             — generateAndDownloadPDF() via jsPDF CDN
+      plaintext.js       — generatePlainText() — === section dividers
+      counsellor.js      — generateCounsellorExport() — Kids Helpline one-pager
+      index.js           — generateReport(payload) — main entry, re-exports utilities
+    data/
+      synthetic.js       — 5 pre-populated synthetic demo reports (SYNTHETIC_REPORTS array)
+    ui/
+      svg-timeline.js    — buildRiskTimeline() — pure SVG, no external chart lib
+      minor-review.js    — MinorReviewOverlay class
+  minor-review.html      — Demo launcher for the minor-facing overlay
+  moderator-view.html    — Moderator/investigator platform (standalone page)
+  package.json           — ESM project, "type": "module"
+  vite.config.js         — Multi-page Vite config
+data/                    — PAN12 benchmark dataset (not committed) and test fixtures
 ```
 
 ## Commands
-
-### SDK
-```bash
-cd sdk
-npm install
-npm run benchmark              # Run against PAN12 dataset (default: 2000 sample)
-node benchmark/runner.js ../data/pan12 0   # Full dataset (~155k conversations)
-```
 
 ### Demo
 ```bash
 cd demo
 npm install
-npm run dev      # Start Vite dev server
-npm run build
-npm run preview
+npm run dev       # dev server
+npm run build     # production build
+npm run preview   # preview build
 ```
 
-The demo's `vite.config.js` sets `publicDir: '../data'` so PAN12 fixtures and test data are served as static assets.
+Pages served at:
+- `/minor-review.html` — minor-facing overlay demo
+- `/moderator-view.html` — moderator platform
 
-## SDK Architecture
-
-The analysis pipeline in `sdk/core/analyser.js` orchestrates these steps on every `Seraph.analyse(conversationHistory)` call:
-
-1. **Tier-0** (`triggers/tier0.js`) — synchronous regex check for high-specificity phrases (NCMEC/Thorn-sourced). Instantly triggers if matched; `tier0Triggered: true` spikes `riskScore` to a floor of 60.
-
-2. **Contextual calibration** (`calibration/contextualCalibration.js`) — raises the detection threshold (up to +20 pts) when shared-context signals are present (mutual ages, mutual friends, shared school) to reduce false positives in peer conversations.
-
-3. **Sliding window** (`core/slidingWindow.js`) — splits history into overlapping windows. Requires **2 consecutive flagged windows** before `thresholdCrossed` is set (single-window false-positive protection).
-
-4. **Four dimensions** scored in parallel on the full history:
-   - `interactionArc` (weight 0.35) — Thorn's 4-stage grooming model: trust building → isolation → boundary testing → desensitisation/escalation. Rule-based regex per stage.
-   - `humanAuthenticity` (weight 0.25) — bot-likelihood via heuristics (TTR, sentence-length variance, filler phrases, self-corrections) **plus** optional ML via `chatcompanion/compAnIonv1` (HuggingFace ONNX). Falls back gracefully to heuristics if model unavailable.
-   - `reciprocityIndex` (weight 0.25) — PII asymmetry: one party sharing disproportionate personal information.
-   - `identityStability` (weight 0.15) — persona contradiction detection.
-
-5. **Aggregation** (`core/aggregator.js`) — weighted sum of dimension scores → `riskScore` (0–100). `thresholdCrossed` is true when: tier-0 fired **or** (consecutive window warning **and** score ≥ calibrated threshold, default 55).
-
-### Key configuration
-
-All tunable constants are in `sdk/core/config.js`: dimension weights, `RISK_THRESHOLD`, `TIER0_FLOOR`, window sizes, calibration boosts, `TIER0_PHRASES`, and `FILLER_PHRASES`.
-
-### Input format
-
-```js
-conversationHistory: Array<{ sender: 'user' | 'other', text: string, timestamp: number }>
+### SDK benchmark
+```bash
+cd sdk
+npm install
+npm run benchmark                          # 2000 conversation sample
+node benchmark/runner.js ../data/pan12 0   # full dataset (~155k conversations)
 ```
 
-Only `'other'` messages are scored for most dimensions — `'user'` messages are used for reciprocity/calibration signals only.
+## Critical constraints
 
-### ML model
+- **No API calls** — no Anthropic API, no LLM calls, no external data requests
+- **ESM throughout** — no CommonJS require(), match the SDK's "type": "module"
+- **jsPDF from CDN** — `https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js`
+  - Exposes `window.jspdf.jsPDF` when loaded via script tag
+- **No external charting libraries** — SVG or canvas only
+- **No real personal data** — all synthetic data files must start with the comment header
+- **Design tokens** — all colours and spacing from `/src/styles/tokens.css`. Never hardcode.
 
-`sdk/models/companionLoader.js` — lazy singleton that loads `chatcompanion/compAnIonv1` via `@huggingface/transformers` (isomorphic, works in both Node and browser). If ONNX weights are unavailable on HuggingFace the SDK logs a warning and continues with pure heuristics.
+## SDK Architecture (reference only)
 
-## Benchmark
+The analysis pipeline in `sdk/core/analyser.js` runs on every `Seraph.analyse(conversationHistory)` call:
 
-The benchmark (`sdk/benchmark/`) loads PAN12 XML corpus, runs `Seraph.analyse()` message-by-message per conversation (short-circuiting on tier-0), and reports precision/recall/F1/accuracy. Exits non-zero if F1 or accuracy < 0.70. Tune weights in `core/config.js` based on results.
+1. **Tier-0** (`triggers/tier0.js`) — synchronous regex check for high-specificity phrases (NCMEC/Thorn-sourced). Instantly triggers; spikes `riskScore` floor to 60.
+2. **Contextual calibration** (`calibration/contextualCalibration.js`) — raises threshold up to +20 pts for peer-conversation signals (mutual ages, shared school, mutual friends).
+3. **Sliding window** (`core/slidingWindow.js`) — requires 2 consecutive flagged windows before `thresholdCrossed` is set.
+4. **Four dimensions** scored in parallel: `interactionArc` (0.35), `humanAuthenticity` (0.25), `reciprocityIndex` (0.25), `identityStability` (0.15).
+5. **Aggregation** (`core/aggregator.js`) — weighted sum → `riskScore` (0–100).
 
-PAN12 dataset download: https://zenodo.org/records/3713280 — place in `data/pan12/` (XML + predator ID `.txt` files).
+Input format: `Array<{ sender: 'user' | 'other', text: string, timestamp: number }>`
+
+## ReportPayload contract
+
+The `ReportPayload` type is defined with full JSDoc in `src/report/payload.js`.
+The chat platform passes this to the report system when the user clicks "Report".
+Do not duplicate state or create a parallel scoring system.
+
+## Risk level thresholds
+
+- `>= 60` → HIGH (tier-0 triggers always force HIGH regardless of numeric score)
+- `> 55 and < 60` → MEDIUM
+- `<= 55` → LOW
+- `tier0Triggered = true` → always HIGH
+
+## Key URLs (embedded in generated reports)
+
+- ACCCE: https://www.accce.gov.au/report
+- eSafety Commissioner: https://www.esafety.gov.au/report
+- Kids Helpline webchat: https://kidshelpline.com.au/get-help/webchat-counselling
+- Kids Helpline phone: 1800 55 1800
+- Emergency: 000
