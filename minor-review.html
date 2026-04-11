@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seraph — Report Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- jsPDF — approved CDN (UMD, exposes window.jspdf) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #f9f8f5;
+      color: #1c1a17;
+    }
+
+    /* ── Demo launcher page ──────────────────────────────────────── */
+    .demo-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 40px 20px;
+    }
+
+    .demo-header {
+      text-align: center;
+    }
+    .demo-logo {
+      display: inline-block;
+      background: #1a6b60;
+      color: white;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 5px 14px;
+      border-radius: 4px;
+      margin-bottom: 16px;
+    }
+    .demo-header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: #1c1a17;
+    }
+    .demo-header p {
+      font-size: 1rem;
+      color: #68635b;
+      max-width: 480px;
+      line-height: 1.6;
+    }
+
+    .demo-card {
+      background: white;
+      border: 1px solid #e5e2db;
+      border-radius: 16px;
+      padding: 24px 28px;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+    .demo-card h2 {
+      font-size: 0.875rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9a9288;
+      margin: 0 0 16px;
+    }
+
+    .demo-scenario {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .demo-scenario-btn {
+      width: 100%;
+      background: #f9f8f5;
+      border: 1.5px solid #e5e2db;
+      border-radius: 10px;
+      padding: 14px 16px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .demo-scenario-btn:hover {
+      border-color: #1a6b60;
+      background: #e7f3f1;
+    }
+    .demo-scenario-btn .scenario-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1c1a17;
+      display: block;
+      margin-bottom: 2px;
+    }
+    .demo-scenario-btn .scenario-desc {
+      font-size: 12px;
+      color: #68635b;
+    }
+
+    .demo-trigger-btn {
+      width: 100%;
+      background: #1a6b60;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 16px 24px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .demo-trigger-btn:hover { background: #155a51; }
+    .demo-trigger-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    .demo-note {
+      font-size: 12px;
+      color: #9a9288;
+      text-align: center;
+    }
+    .selected-badge {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #1a6b60;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+    .selected-badge.visible { display: flex; }
+    .selected-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%; background: #1a6b60;
+    }
+  </style>
+</head>
+<body>
+
+<div class="demo-page" id="demo-page">
+  <div class="demo-header">
+    <div class="demo-logo">SERAPH</div>
+    <h1>Minor Review Screen</h1>
+    <p>Demo launcher for the minor-facing evidence report overlay.
+      Select a scenario below and click "Trigger Report" to see the full flow.</p>
+  </div>
+
+  <div class="demo-card">
+    <h2>Select Demo Scenario</h2>
+    <div class="demo-scenario" id="scenario-list">
+      <button class="demo-scenario-btn" data-scenario="0">
+        <span class="scenario-title">Report 1 — HIGH risk, Discord</span>
+        <span class="scenario-desc">Score 91 · Tier-0 "keep this between us" · Interaction Arc dominant</span>
+      </button>
+      <button class="demo-scenario-btn" data-scenario="1">
+        <span class="scenario-title">Report 2 — HIGH risk, Instagram</span>
+        <span class="scenario-desc">Score 84 · PII extraction · Reciprocity Index dominant</span>
+      </button>
+      <button class="demo-scenario-btn" data-scenario="2">
+        <span class="scenario-title">Report 3 — MEDIUM risk, Roblox</span>
+        <span class="scenario-desc">Score 67 · Bot signals · Human Authenticity dominant</span>
+      </button>
+      <button class="demo-scenario-btn" data-scenario="3">
+        <span class="scenario-title">Report 4 — MEDIUM risk, Discord</span>
+        <span class="scenario-desc">Score 71 · Identity contradictions · Identity Stability dominant</span>
+      </button>
+      <button class="demo-scenario-btn" data-scenario="4">
+        <span class="scenario-title">Report 5 — HIGH risk, Snapchat</span>
+        <span class="scenario-desc">Score 88 · Tier-0 "don't tell your parents" · Interaction Arc</span>
+      </button>
+    </div>
+    <div class="selected-badge" id="selected-badge">
+      <span class="selected-dot"></span>
+      <span id="selected-label">Scenario selected</span>
+    </div>
+  </div>
+
+  <button class="demo-trigger-btn" id="trigger-btn" disabled>
+    Trigger Report →
+  </button>
+  <p class="demo-note">The overlay will open exactly as the minor would see it after clicking "Report".</p>
+</div>
+
+<script type="module">
+  import { SYNTHETIC_REPORTS } from '/src/data/synthetic.js';
+  import { MinorReviewOverlay } from '/src/ui/minor-review.js';
+
+  let selectedIndex = null;
+
+  document.getElementById('scenario-list').addEventListener('click', e => {
+    const btn = e.target.closest('[data-scenario]');
+    if (!btn) return;
+    selectedIndex = parseInt(btn.dataset.scenario, 10);
+
+    document.querySelectorAll('.demo-scenario-btn').forEach(b => {
+      b.style.borderColor = b === btn ? '#1a6b60' : '';
+      b.style.background  = b === btn ? '#e7f3f1' : '';
+    });
+
+    document.getElementById('selected-badge').classList.add('visible');
+    document.getElementById('selected-label').textContent =
+      btn.querySelector('.scenario-title').textContent + ' selected';
+    document.getElementById('trigger-btn').disabled = false;
+  });
+
+  document.getElementById('trigger-btn').addEventListener('click', () => {
+    if (selectedIndex === null) return;
+    const report  = SYNTHETIC_REPORTS[selectedIndex];
+    const payload = report.payload;
+    const overlay = new MinorReviewOverlay(payload, {
+      onClose: () => overlay.element.remove(),
+    });
+    document.body.appendChild(overlay.element);
+    overlay.open();
+  });
+</script>
+
+</body>
+</html>
