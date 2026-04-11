@@ -19,6 +19,7 @@
  */
 
 import { generateReport } from '../report/index.js';
+import { getDimensionExplanation } from '../report/dimensions.js';
 
 export class MinorReviewOverlay {
   /**
@@ -209,19 +210,29 @@ export class MinorReviewOverlay {
       const score = dimensions[key];
       const tier  = score >= 70 ? 'HIGH' : score >= 40 ? 'MEDIUM' : 'LOW';
       const rel   = r.payload.flaggedMessages.filter(m => m.dimensionTriggers.includes(key));
-      const expl  = r.report?.dimensionExplanations?.[key]
-        ?? import('../report/dimensions.js').then(() => '');
+      const expl  = getDimensionExplanation(key, score, r.payload.flaggedMessages, r.payload.identityContradictions);
+      const flagItems = rel.map(m => `
+        <div class="srp-dim-flag-item">
+          <span class="srp-dim-flag-sender">${m.sender === 'user' ? 'You' : 'They'} wrote:</span>
+          <span class="srp-dim-flag-text">"${escapeHTML(m.text)}"</span>
+          <span class="srp-dim-flag-reason">${escapeHTML(m.flagReason)}</span>
+        </div>
+      `).join('');
+
       return `
         <div class="srp-dim">
-          <div class="srp-dim__head">
+          <div class="srp-dim__name-row">
             <span class="srp-dim__label">${dimLabels[key]}</span>
-            <span class="srp-dim__score">${score}/100</span>
             <span class="srp-badge srp-badge--${tier.toLowerCase()}">${tier}</span>
           </div>
-          <div class="srp-bar">
-            <div class="srp-bar__fill srp-bar__fill--${tier.toLowerCase()}" style="width:${score}%"></div>
+          <div class="srp-dim__bar-row">
+            <div class="srp-bar">
+              <div class="srp-bar__fill srp-bar__fill--${tier.toLowerCase()}" style="width:${score}%"></div>
+            </div>
+            <span class="srp-dim__score">${score}/100</span>
           </div>
-          ${rel.length > 0 ? `<p class="srp-dim__flag-count">${rel.length} flagged message${rel.length !== 1 ? 's' : ''} for this dimension</p>` : ''}
+          <p class="srp-dim__expl">${escapeHTML(expl)}</p>
+          ${rel.length > 0 ? `<div class="srp-dim-flags">${flagItems}</div>` : ''}
         </div>
       `;
     }).join('');
@@ -282,25 +293,31 @@ export class MinorReviewOverlay {
       case 'esafety':
         window.open('https://www.esafety.gov.au/report', '_blank', 'noopener');
         r.downloadPDF();
+        this._saveAsSubmitted('esafety');
+        this._showSubmitConfirmation('Submitted to eSafety Commissioner. Report downloaded.');
         break;
 
       case 'accce':
         window.open('https://www.accce.gov.au/report', '_blank', 'noopener');
         r.downloadPDF();
+        this._saveAsSubmitted('accce');
+        this._showSubmitConfirmation('Submitted to ACCCE. Report downloaded.');
         break;
 
       case 'counsellor':
         r.downloadCounsellorText();
+        this._saveAsSubmitted('counsellor');
+        this._showSubmitConfirmation('Counsellor summary downloaded. Call 1800 55 1800 or start a webchat.');
         break;
 
       case 'save':
         r.downloadPDF();
+        this._saveAsSubmitted('saved');
         break;
 
-      case 'email': {
+      case 'email':
         r.downloadPlainText();
         break;
-      }
 
       case 'not-ready':
         this._saveToLocalStorage();
@@ -311,6 +328,47 @@ export class MinorReviewOverlay {
         this._toggleDetail();
         break;
     }
+  }
+
+  /** Saves this report as a submitted report visible to the moderator queue. */
+  _saveAsSubmitted(channel) {
+    try {
+      const entry = {
+        payload: this._payload,
+        derived: this._report?.derived,
+        submittedAt: Date.now(),
+        channel,
+        status: 'Pending Review',
+      };
+      const existing = JSON.parse(localStorage.getItem('seraph_submitted_reports') ?? '[]');
+      // Avoid duplicate entries for the same report ID
+      const reportId = this._report?.derived?.reportId;
+      const deduped = existing.filter(e => e.derived?.reportId !== reportId);
+      deduped.unshift(entry);
+      localStorage.setItem('seraph_submitted_reports', JSON.stringify(deduped));
+      // Dispatch event so moderator view on the same page can react immediately
+      window.dispatchEvent(new CustomEvent('seraph:report-submitted', { detail: entry }));
+    } catch (_) { /* storage unavailable */ }
+  }
+
+  _showSubmitConfirmation(message) {
+    const existing = this._element.querySelector('.srp-submit-confirm');
+    if (existing) existing.remove();
+    const bar = document.createElement('div');
+    bar.className = 'srp-submit-confirm seraph-minor';
+    bar.innerHTML = `<span class="srp-submit-confirm__icon">✓</span> ${escapeHTML(message)}`;
+    bar.style.cssText = `
+      position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+      background: var(--color-brand, #1a6b60); color: white;
+      padding: 10px 20px; border-radius: 99px;
+      font-size: 14px; font-weight: 500;
+      box-shadow: var(--shadow-lg); z-index: 10001;
+      display: flex; align-items: center; gap: 8px;
+      animation: srp-slide-down 0.3s ease;
+      font-family: var(--font-sans, system-ui, sans-serif);
+    `;
+    document.body.appendChild(bar);
+    setTimeout(() => bar.remove(), 4000);
   }
 
   _saveToLocalStorage() {
@@ -562,7 +620,39 @@ export class MinorReviewOverlay {
       .srp-bar__fill--high   { background: #b91c1c; }
       .srp-bar__fill--medium { background: #b45309; }
       .srp-bar__fill--low    { background: #166534; }
-      .srp-dim__flag-count { font-size: 12px; color: var(--color-high, #b91c1c); margin-top: 6px; }
+
+      /* ── Dimension detail (fixed layout — bar and score never overlap) ── */
+      .srp-dim__name-row {
+        display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+      }
+      .srp-dim__bar-row {
+        display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+      }
+      .srp-dim__bar-row .srp-bar { flex: 1; }
+      .srp-dim__score {
+        font-size: 12px; font-weight: 700; white-space: nowrap;
+        color: var(--color-text, #1c1a17); flex-shrink: 0; min-width: 42px;
+        text-align: right;
+      }
+      .srp-dim__expl {
+        font-size: 13px; color: var(--color-text-muted, #68635b);
+        line-height: 1.6; margin: 0 0 8px;
+      }
+      .srp-dim-flags { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+      .srp-dim-flag-item {
+        background: var(--color-high-bg, #fff1f0);
+        border: 1px solid var(--color-high-border, #fca5a5);
+        border-radius: 6px; padding: 8px 10px;
+        display: flex; flex-direction: column; gap: 3px;
+      }
+      .srp-dim-flag-sender { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-high, #b91c1c); }
+      .srp-dim-flag-text   { font-size: 13px; color: var(--color-text, #1c1a17); }
+      .srp-dim-flag-reason { font-size: 11px; color: var(--color-text-muted, #68635b); font-style: italic; }
+
+      @keyframes srp-slide-down {
+        from { opacity: 0; transform: translateX(-50%) translateY(-12px); }
+        to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+      }
 
       .srp-transcript { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
       .srp-msg { padding: 10px 14px; border-radius: 8px; font-size: 14px; }

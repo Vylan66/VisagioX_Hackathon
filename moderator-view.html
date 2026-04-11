@@ -273,15 +273,29 @@
     }
     .mod-dim-row:last-child { border-bottom: none; }
     .mod-dim-row:hover { background: #f7f8fb; }
-    .mod-dim-row__head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
-    .mod-dim-row__name { font-size: 12.5px; font-weight: 600; flex: 1; }
-    .mod-dim-row__score { font-size: 12px; font-weight: 700; }
-    .mod-dim-bar { height: 5px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    /* Dimension name row — name + badge + chevron, always one line */
+    .mod-dim-row__head {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+    }
+    .mod-dim-row__name { font-size: 12.5px; font-weight: 600; flex: 1; min-width: 0; }
+    .mod-dim-row__chevron { font-size: 10px; color: #94a3b8; transition: transform 0.15s; flex-shrink: 0; }
+    .mod-dim-row.expanded .mod-dim-row__chevron { transform: rotate(180deg); }
+
+    /* Bar row — bar + score inline, score never overlaps bar */
+    .mod-dim-bar-row {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 0;
+    }
+    .mod-dim-bar { flex: 1; height: 5px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
     .mod-dim-bar__fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
     .mod-dim-bar__fill--HIGH   { background: #dc2626; }
     .mod-dim-bar__fill--MEDIUM { background: #d97706; }
     .mod-dim-bar__fill--LOW    { background: #16a34a; }
-    .mod-dim-explanation { font-size: 12px; color: #4b5563; line-height: 1.6; margin-top: 8px; }
+    .mod-dim-row__score {
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+      flex-shrink: 0; min-width: 38px; text-align: right; color: #374151;
+    }
+
+    .mod-dim-explanation { font-size: 12px; color: #4b5563; line-height: 1.6; margin-top: 10px; }
     .mod-dim-flagged { margin-top: 8px; }
     .mod-dim-flagged-item {
       font-size: 11px; color: #dc2626;
@@ -289,10 +303,31 @@
       border-radius: 5px; padding: 5px 8px;
       margin-top: 5px; line-height: 1.4;
     }
-    .mod-dim-expand-detail { display: none; }
+    .mod-dim-expand-detail { display: none; padding-top: 4px; }
     .mod-dim-row.expanded .mod-dim-expand-detail { display: block; }
-    .mod-dim-row__chevron { font-size: 10px; color: #94a3b8; transition: transform 0.15s; }
-    .mod-dim-row.expanded .mod-dim-row__chevron { transform: rotate(180deg); }
+
+    /* Live submission notification */
+    .mod-live-alert {
+      display: none;
+      position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #f1f5f9;
+      padding: 12px 24px; border-radius: 99px;
+      font-size: 13px; font-weight: 600;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      z-index: 200; gap: 10px; align-items: center;
+      cursor: pointer; border: 1px solid #334155;
+      animation: mod-slide-in 0.3s ease;
+    }
+    .mod-live-alert.visible { display: flex; }
+    .mod-live-alert__dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #22c55e; flex-shrink: 0;
+      animation: mod-pulse 1s infinite;
+    }
+    @keyframes mod-slide-in {
+      from { opacity: 0; transform: translateX(-50%) translateY(-12px); }
+      to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
 
     /* ── SVG timeline card ───────────────────────────────────────── */
     .mod-timeline-wrap { padding: 12px 16px 16px; }
@@ -493,6 +528,13 @@
 
 </div><!-- /.mod-shell -->
 
+<!-- Live submission notification -->
+<div class="mod-live-alert" id="live-alert">
+  <span class="mod-live-alert__dot"></span>
+  <span id="live-alert-text">New report submitted</span>
+  <span>— click to view</span>
+</div>
+
 <script type="module">
   import { SYNTHETIC_REPORTS } from '/src/data/synthetic.js';
   import { buildRiskTimeline }  from '/src/ui/svg-timeline.js';
@@ -511,21 +553,48 @@
 
   function loadLiveReports() {
     try {
-      const stored = JSON.parse(localStorage.getItem('seraph_pending_reports') ?? '[]');
-      stored.forEach(entry => {
-        const exists = reports.some(r => r.reportId === entry.derived?.reportId);
-        if (!exists && entry.derived) {
+      // Load from both submitted reports and pending (not-ready) reports
+      const submitted = JSON.parse(localStorage.getItem('seraph_submitted_reports') ?? '[]');
+      const pending   = JSON.parse(localStorage.getItem('seraph_pending_reports') ?? '[]');
+      const all = [...submitted, ...pending];
+
+      all.forEach(entry => {
+        const id = entry.derived?.reportId;
+        if (!id || !entry.payload) return;
+        const exists = reports.some(r => r.reportId === id);
+        if (!exists) {
           reports.unshift({
-            reportId: entry.derived.reportId,
-            status: getStatus(entry.derived.reportId) ?? 'Pending Review',
+            reportId: id,
+            status: getStatus(id) ?? entry.status ?? 'Pending Review',
             payload: entry.payload,
             derived: entry.derived,
             isNew: true,
+            liveSubmission: true,
           });
         }
       });
     } catch (_) {}
   }
+
+  // Also listen for real-time submissions from the same page (demo flow)
+  window.addEventListener('seraph:report-submitted', e => {
+    const entry = e.detail;
+    const id = entry.derived?.reportId;
+    if (!id || !entry.payload) return;
+    const exists = reports.some(r => r.reportId === id);
+    if (!exists) {
+      reports.unshift({
+        reportId: id,
+        status: 'Pending Review',
+        payload: entry.payload,
+        derived: entry.derived,
+        isNew: true,
+        liveSubmission: true,
+      });
+    }
+    showLiveAlert(entry);
+    renderQueue();
+  });
 
   function getStatus(id) {
     return localStorage.getItem(STATUS_KEY + id);
@@ -716,12 +785,14 @@
       row.innerHTML = `
         <div class="mod-dim-row__head">
           <span class="mod-dim-row__name">${DIM_LABELS[key]}</span>
-          <span class="mod-dim-row__score">${score}/100</span>
           <span class="mod-risk-badge mod-risk-badge--${tier}" style="font-size:9px;padding:2px 6px">${tier}</span>
           <span class="mod-dim-row__chevron">▼</span>
         </div>
-        <div class="mod-dim-bar">
-          <div class="mod-dim-bar__fill mod-dim-bar__fill--${tier}" style="width:${score}%"></div>
+        <div class="mod-dim-bar-row">
+          <div class="mod-dim-bar">
+            <div class="mod-dim-bar__fill mod-dim-bar__fill--${tier}" style="width:${score}%"></div>
+          </div>
+          <span class="mod-dim-row__score">${score}/100</span>
         </div>
         <div class="mod-dim-expand-detail">
           <p class="mod-dim-explanation">${esc(explanation)}</p>
@@ -962,8 +1033,29 @@
     const prevCount = reports.length;
     loadLiveReports();
     if (reports.length > prevCount) {
+      const newest = reports[0];
+      showLiveAlert({ derived: newest.derived, payload: newest.payload });
       renderQueue();
     }
+  }
+
+  /* ── Live alert ──────────────────────────────────────────────────── */
+
+  let liveAlertTimer = null;
+  function showLiveAlert(entry) {
+    const alert = document.getElementById('live-alert');
+    const text  = document.getElementById('live-alert-text');
+    const id    = entry.derived?.reportId ?? 'unknown';
+    const score = entry.payload?.analysisResult?.riskScore ?? '—';
+    text.textContent = `New report submitted — score ${score}/100`;
+    alert.classList.add('visible');
+    clearTimeout(liveAlertTimer);
+    liveAlertTimer = setTimeout(() => alert.classList.remove('visible'), 8000);
+    alert.onclick = () => {
+      alert.classList.remove('visible');
+      const r = reports.find(r => r.reportId === id);
+      if (r) openDetail(r);
+    };
   }
 
   /* ── Bootstrap ───────────────────────────────────────────────────── */
