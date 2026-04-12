@@ -435,7 +435,8 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
           {/* Dimension breakdown — keep dark cards as islands in the white section */}
           <div className="space-y-3">
             {DIM_META.map(({ key, label, weight }) => {
-              const score = Math.min(Math.round(dimScore(dims[key])), 100)
+              const raw   = typeof dims[key] === 'object' ? dims[key]?.score : dims[key]
+              const score = Math.min(Math.round(raw ?? 0), 100)
               const dc = scoreColor(score)
               let explanation = ''
               try { explanation = getDimensionExplanation(key, score, entry.flaggedMessages??[], entry.identityContradictions??[]) } catch {}
