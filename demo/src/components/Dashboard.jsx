@@ -460,7 +460,11 @@ function DraggablePanel({ defaultWidth, defaultX, defaultY, children }) {
     y: defaultY ?? 80,
   }), [defaultX, defaultY, defaultWidth])
   useEffect(() => { setPos(defaultPos()) }, []) // eslint-disable-line
-  const resetPos = useCallback(() => setPos(defaultPos()), [defaultPos])
+  // Pin: snap back to default position AND reset size
+  const resetPos = useCallback(() => {
+    setPos(defaultPos())
+    setSize({ w: defaultWidth, h: null })
+  }, [defaultPos, defaultWidth])
   const startDrag = useCallback((e) => {
     if (e.button !== 0) return
     e.preventDefault()
@@ -481,22 +485,24 @@ function DraggablePanel({ defaultWidth, defaultX, defaultY, children }) {
     const startX = e.clientX
     const startY = e.clientY
     const startW = size.w
+    const startPosX = pos?.x ?? defaultPos().x
     const el = e.currentTarget.closest('[data-panel]')
     const startH = el ? el.offsetHeight : (size.h ?? 500)
     resizeRef.current = true
     const onMove = (mv) => {
       if (!resizeRef.current) return
-      const dw = startX - mv.clientX  // dragging left increases width
-      const dh = mv.clientY - startY
-      setSize({
-        w: Math.max(280, Math.min(660, startW + dw)),
-        h: Math.max(200, Math.min(window.innerHeight - 80, startH + dh)),
-      })
+      // Dragging left → wider panel, left edge moves left (right edge stays fixed)
+      const rawW = startW + (startX - mv.clientX)
+      const newW = Math.max(280, Math.min(660, rawW))
+      const newX = Math.max(0, startPosX - (newW - startW))
+      const newH = Math.max(200, Math.min(window.innerHeight - 80, startH + (mv.clientY - startY)))
+      setSize({ w: newW, h: newH })
+      setPos(p => ({ ...p, x: newX }))
     }
     const onUp = () => { resizeRef.current = false; window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp) }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mouseup', onUp)
-  }, [size])
+  }, [size, pos, defaultPos])
   if (!pos) return null
   return (
     <div data-panel style={{ position: 'fixed', left: pos.x, top: pos.y, width: size.w, height: size.h ?? undefined, zIndex: 40, overflow: 'hidden', minWidth: 280, maxWidth: 660, maxHeight: '88vh', borderRadius: 16, boxShadow: '0 8px 40px rgba(0,0,0,0.13), 0 2px 8px rgba(0,0,0,0.06)' }}>
