@@ -389,10 +389,16 @@ export default function App() {
           {/* Footer */}
           <div className="mt-6 flex items-center justify-between">
             <p className="text-xs text-gray-400">Powered by the Seraph detection engine</p>
-            <a href="?dev" target="_blank" rel="noreferrer"
-              className="text-xs font-medium text-indigo-400 hover:text-indigo-600 transition-colors">
-              Developer view →
-            </a>
+            <div className="flex flex-col items-end gap-1">
+              <a href="?dev" target="_blank" rel="noreferrer"
+                className="text-xs font-medium text-indigo-400 hover:text-indigo-600 transition-colors">
+                Developer view →
+              </a>
+              <a href="?moderator" target="_blank" rel="noreferrer"
+                className="text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors">
+                Moderator view →
+              </a>
+            </div>
           </div>
         </div>
       </div>
