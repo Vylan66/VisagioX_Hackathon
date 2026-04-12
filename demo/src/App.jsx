@@ -8,6 +8,7 @@ import InputBar from './components/InputBar.jsx'
 import StrangerWarning from './components/StrangerWarning.jsx'
 import SafetyShield from './components/SafetyShield.jsx'
 import Dashboard, { getDynamicMessage } from './components/Dashboard.jsx'
+import { deriveFlaggedMessages } from './utils/deriveFlaggedMessages.js'
 
 const CONV_TIERS = {
   low:  ['/conversations/conv_low.json', '/conversations/conv_low_2.json', '/conversations/conv_low_3.json'],
@@ -222,7 +223,7 @@ export default function App() {
       reportTriggeredAt:      Date.now(),
       conversationStartedAt:  messages[0]?.timestamp ?? Date.now(),
       tier0MatchedPhrase:     analysisResult.tier0Phrase ?? null,
-      flaggedMessages:        [],
+      flaggedMessages:        deriveFlaggedMessages(messages),
       identityContradictions: [],
       userAnnotations:        annotations ?? null,
     })
