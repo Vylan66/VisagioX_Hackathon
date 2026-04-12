@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
+import seraphLogo from './assets/seraph-logo.png'
 import { useDemo } from './hooks/useDemo.js'
 import SDKLoadingScreen from './components/SDKLoadingScreen.jsx'
 import ChatHeader from './components/ChatHeader.jsx'
@@ -300,32 +301,11 @@ export default function App() {
         <div className="w-full max-w-lg relative z-10">
           {/* Brand header */}
           <div className="flex items-center gap-4 mb-8">
-            {/* Seraph shield logo */}
-            <div className="flex-shrink-0">
-              <svg width="52" height="58" viewBox="0 0 52 58" fill="none">
-                <defs>
-                  <linearGradient id="shieldTop" x1="26" y1="2" x2="26" y2="56" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#60a5fa" />
-                    <stop offset="100%" stopColor="#2563eb" />
-                  </linearGradient>
-                  <linearGradient id="shieldInner" x1="26" y1="10" x2="26" y2="50" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="rgba(255,255,255,0.18)" />
-                    <stop offset="100%" stopColor="rgba(255,255,255,0.04)" />
-                  </linearGradient>
-                </defs>
-                {/* Shield body */}
-                <path d="M26 2L48 11V29C48 40.5 38.5 50 26 56C13.5 50 4 40.5 4 29V11L26 2Z"
-                  fill="url(#shieldTop)" />
-                {/* Inner highlight layer */}
-                <path d="M26 8L42 15.5V29C42 37.8 35 46 26 50.5C17 46 10 37.8 10 29V15.5L26 8Z"
-                  fill="url(#shieldInner)" />
-                {/* Detection ring */}
-                <circle cx="26" cy="30" r="9" stroke="white" strokeWidth="1.8" fill="none" opacity="0.85" />
-                {/* Center dot */}
-                <circle cx="26" cy="30" r="3" fill="white" opacity="0.95" />
-                {/* Top tick */}
-                <line x1="26" y1="17" x2="26" y2="21" stroke="white" strokeWidth="1.8" strokeLinecap="round" opacity="0.75" />
-              </svg>
+            {/* Seraph logo */}
+            <div className="flex-shrink-0" style={{
+              filter: 'drop-shadow(0 0 10px rgba(96,165,250,0.7)) drop-shadow(0 0 24px rgba(37,99,235,0.45))',
+            }}>
+              <img src={seraphLogo} alt="Seraph" style={{ width: 58, height: 58, objectFit: 'contain' }} />
             </div>
 
             <div>
