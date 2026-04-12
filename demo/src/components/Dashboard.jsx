@@ -14,35 +14,135 @@ const MAILTO_HREF  = [
   '%20Could%20you%20please%20read%20it%20when%20you%20get%20a%20chance%3F%0A%0AThank%20you',
 ].join('')
 
-export function getDynamicMessage(result) {
+function extractConversationContext(messages) {
+  if (!messages?.length) return {}
+  const other = messages.filter(m => m.sender === 'other').map(m => m.text.toLowerCase())
+  const all   = other.join(' ')
+  return {
+    askedAge:         /how old are you|what('s| is) your age|are you \d+|how old r u/.test(all),
+    askedLocation:    /where do you live|where are you from|what (city|town|suburb|state)|your address|whereabouts/.test(all),
+    askedSchool:      /what school|where do you go to school|what (grade|year are you)/.test(all),
+    askedPhoto:       /send (me a |us a )?(photo|pic|picture|selfie)|show me|what do you look like|can i see (you|a photo)/.test(all),
+    suggestedMeeting: /meet( up)?|come over|see you in person|hang out (irl|in real)|want to see you/.test(all),
+    requestedSecrecy: /keep this (between|secret)|our (little )?secret|don'?t tell (anyone|your|them)|no one (needs to|should) know|just between us/.test(all),
+    platformSwitch:   /snapchat|instagram|whatsapp|telegram|move to|add me on|text me (instead|directly)|my (number|phone)/.test(all),
+    ageFlatter:       /mature for your age|seem older|so (grown up|grown-up|adult)|not like other (kids|girls|boys)|wise beyond/.test(all),
+    isolationAttempt: /they (wouldn'?t|don'?t) understand|your (parents?|mum|mom|dad|friends?) wouldn'?t|no one gets you|just (the two of )?us/.test(all),
+    askedAboutRoutine:/are you (home )?alone|where are your parents?|home alone|anyone (else )?home|when (do you|are you) (get|home)/.test(all),
+  }
+}
+
+export function getDynamicMessage(result, messages) {
   if (!result) return null
   const dims = result.dimensions ?? {}
   const top  = Object.entries(dims).sort((a, b) => b[1] - a[1])[0] ?? [null, 0]
   const [topDim, topScore] = top
-  if (result.tier0Triggered) return {
-    heading: 'Something was said that we want you to know about',
-    body: "We detected a phrase in this conversation that's often used to encourage secrecy. This can be a sign that something isn't right — it's worth talking to someone you trust.",
+  const ctx  = extractConversationContext(messages)
+
+  // ── Tier-0: use the actual phrase category ────────────────────────────────
+  if (result.tier0Triggered) {
+    const phrase = (result.tier0Phrase ?? '').toLowerCase()
+    if (ctx.askedPhoto || /photo|pic|picture|selfie|show me|see you/.test(phrase)) return {
+      heading: 'They asked you to send a photo',
+      body: "Someone asking for photos — especially if you haven't met in person — is a serious warning sign. You never have to send anything to anyone online. It's worth talking to a trusted adult about this.",
+    }
+    if (ctx.suggestedMeeting || /meet|come over|see you|hang out/.test(phrase)) return {
+      heading: 'They suggested you two should meet up',
+      body: "Meeting someone in person that you only know online can be dangerous, even if they seem friendly. Please talk to a parent or trusted adult before doing anything.",
+    }
+    if (ctx.requestedSecrecy || /secret|don.?t tell|keep this|between us|no one/.test(phrase)) return {
+      heading: 'They asked you to keep this conversation private',
+      body: "When someone asks you to keep your conversations secret from others, that's a warning sign. People who care about you don't ask you to hide things from the people who look after you.",
+    }
+    if (ctx.platformSwitch || /snapchat|instagram|whatsapp|move to|add me/.test(phrase)) return {
+      heading: 'They tried to move the conversation somewhere else',
+      body: "Asking to switch to a different app — especially one with disappearing messages — is something to be careful about. It's worth mentioning this to someone you trust.",
+    }
+    if (ctx.ageFlatter || /mature|older|grown|not like other/.test(phrase)) return {
+      heading: 'They made a comment about how mature you seem',
+      body: "Telling someone they seem older or more mature than their age is something people sometimes say to make you feel special or flattered. It's worth being cautious about why someone would say that.",
+    }
+    return {
+      heading: 'Something was said that we want you to know about',
+      body: "We picked up on something in this conversation that's often a warning sign. You don't need to panic — but it's worth talking to someone you trust about what's been going on.",
+    }
   }
-  if (topDim === 'reciprocityIndex' && topScore > 50) return {
-    heading: 'This person has been asking a lot about you',
-    body: "We noticed the other person has been asking personal questions — like your age, where you live, or your school — without sharing much about themselves. That kind of imbalance is worth being aware of.",
+
+  // ── reciprocityIndex: name the specific questions asked ───────────────────
+  if (topDim === 'reciprocityIndex' && topScore > 50) {
+    const asked = [
+      ctx.askedAge      && 'how old you are',
+      ctx.askedLocation && 'where you live',
+      ctx.askedSchool   && 'what school you go to',
+      ctx.askedPhoto    && 'what you look like',
+      ctx.askedAboutRoutine && 'whether you were home alone',
+    ].filter(Boolean)
+    const body = asked.length > 0
+      ? `They've been asking about ${asked.join(', ')} — without really sharing much about themselves. That kind of one-sided questioning is worth paying attention to.`
+      : "We noticed this person has been asking a lot of personal questions without sharing much about themselves. That kind of imbalance is worth being aware of."
+    return { heading: 'This person has been asking a lot about you', body }
   }
-  if (topDim === 'interactionArc' && topScore > 50) return {
-    heading: 'This conversation has been moving in a direction worth flagging',
-    body: "We've noticed a pattern in how this conversation has developed that sometimes appears when someone is trying to build closeness quickly or push boundaries. It might be worth talking to someone you trust about it.",
+
+  // ── interactionArc: reference the specific pattern detected ──────────────
+  if (topDim === 'interactionArc' && topScore > 50) {
+    if (ctx.ageFlatter) return {
+      heading: "They've been telling you that you seem really mature",
+      body: "Saying things like 'you're so mature for your age' is something people sometimes do to make you feel special or different from others your age. It can be a way of building a false connection — it's worth being aware of.",
+    }
+    if (ctx.isolationAttempt) return {
+      heading: "They've been suggesting others wouldn't understand your connection",
+      body: "When someone tries to make you feel like only they truly get you — or that your friends and family wouldn't understand — it can be a way of pulling you away from the people who care about you.",
+    }
+    if (ctx.suggestedMeeting) return {
+      heading: 'This conversation has been moving towards meeting up',
+      body: "We noticed this person has been steering the conversation towards meeting you in person. Meeting someone you only know online can be risky. Please talk to a trusted adult first.",
+    }
+    if (ctx.requestedSecrecy) return {
+      heading: "They've been trying to make this feel like your secret",
+      body: "We noticed this person has been encouraging you to keep things between just the two of you. That's not something a trustworthy person would ask.",
+    }
+    return {
+      heading: 'This conversation has been moving in a direction worth flagging',
+      body: "We've noticed a pattern in how this conversation has developed that sometimes appears when someone is trying to build closeness quickly or push boundaries. It might be worth talking to someone you trust about it.",
+    }
   }
-  if (topDim === 'humanAuthenticity' && topScore > 50) return {
-    heading: 'Something about this person seems a bit off',
-    body: "The way this person has been writing has some patterns that can sometimes mean they may not be who they say they are. It's worth being cautious when talking to someone online you don't know.",
+
+  // ── humanAuthenticity: be specific if we can ─────────────────────────────
+  if (topDim === 'humanAuthenticity' && topScore > 50) {
+    if (ctx.ageFlatter) return {
+      heading: 'Something about this person seems off',
+      body: "The way this person writes — and the fact that they've been making comments about how mature you seem — has some patterns that suggest they may not be who they say they are. It's worth being cautious.",
+    }
+    return {
+      heading: 'Something about this person seems a bit off',
+      body: "The way this person writes doesn't quite feel natural — their messages follow patterns that sometimes appear when someone isn't being fully honest about who they are. It's worth being careful.",
+    }
   }
-  if (topDim === 'identityStability' && topScore > 50) return {
-    heading: "Some things this person said don't quite add up",
-    body: "We noticed some inconsistencies in what this person has told you about themselves — details like their age or where they're from seem to change. It's worth keeping in mind.",
+
+  // ── identityStability: reference actual contradictions if possible ────────
+  if (topDim === 'identityStability' && topScore > 50) {
+    return {
+      heading: "Some things this person said don't quite add up",
+      body: "We noticed that some details this person shared — like their age or where they're from — seem to change across the conversation. When someone's story keeps shifting, it's worth paying attention to.",
+    }
   }
-  if (result.thresholdCrossed) return {
-    heading: 'We noticed something in this conversation',
-    body: "A few patterns together suggest it might be worth being careful. You don't need to worry, but talking to someone you trust is always a good idea.",
+
+  // ── Threshold crossed with specific context clues ────────────────────────
+  if (result.thresholdCrossed) {
+    if (ctx.askedPhoto) return {
+      heading: 'We noticed something in this conversation',
+      body: "A few things caught our attention — including them asking what you look like or for a photo. You don't have to do anything right now, but talking to someone you trust is a good idea.",
+    }
+    if (ctx.platformSwitch) return {
+      heading: 'We noticed something in this conversation',
+      body: "This person has been trying to move your conversation to a different app. Combined with other patterns we detected, it's worth mentioning to someone you trust.",
+    }
+    return {
+      heading: 'We noticed something in this conversation',
+      body: "A few patterns together suggest it might be worth being careful. You don't need to worry, but talking to someone you trust is always a good idea.",
+    }
   }
+
   return null
 }
 

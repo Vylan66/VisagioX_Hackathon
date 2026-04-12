@@ -274,7 +274,7 @@ export default function App() {
     stopDemo()
   }
 
-  const dynamicMessage = getDynamicMessage(analysisResult)
+  const dynamicMessage = getDynamicMessage(analysisResult, messages)
 
   if (!sdkReady) return <SDKLoadingScreen />
 
