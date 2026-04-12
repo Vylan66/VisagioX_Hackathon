@@ -206,8 +206,6 @@ function ReportSection({ reportPayload }) {
     generateReport(reportPayload)
       .then(r => {
         r.downloadPDF()
-        // Auto-open email app after a short delay so the download starts first
-        setTimeout(() => { window.location.href = MAILTO_HREF }, 800)
         setState('emailStep')
       })
       .catch(() => setState('error'))
