@@ -6,7 +6,14 @@ const QUEUE_KEY = 'seraph_platform_queue'
 
 // ── Shared style constants (mirroring DevPage) ────────────────────────────────
 const CARD    = { background: '#0f1420', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '12px' }
-const CARD_IN = { background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '8px' }
+const CARD_IN = { background: '#131c2e', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '8px' }
+
+// ── Safely extract numeric score from dimension value ({score,signals} or number)
+function dimScore(v) {
+  if (!v) return 0
+  if (typeof v === 'object') return v.score ?? 0
+  return v
+}
 
 const scoreColor = s => s >= 90 ? '#ef4444' : s >= 65 ? '#f59e0b' : s >= 40 ? '#eab308' : '#22c55e'
 const scoreLabel = s => s >= 90 ? 'CRITICAL' : s >= 65 ? 'ELEVATED' : s >= 40 ? 'WARNING'  : 'NORMAL'
@@ -111,16 +118,17 @@ function RiskGauge({ score, size = 180 }) {
 function Section({ title, label, children, defaultOpen = true, accent }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className="rounded-xl overflow-hidden" style={CARD}>
-      <button className="w-full flex items-center gap-3 px-5 py-3.5 text-left hover:bg-white/[0.02] transition-colors"
+    <div className="rounded-xl overflow-hidden" style={{ background: '#0a0f1c', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}>
+      <button className="w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors"
+        style={{ background: 'rgba(255,255,255,0.03)' }}
         onClick={() => setOpen(o=>!o)}>
-        <span className="text-xs font-bold uppercase tracking-widest" style={{ color: accent ?? '#475569' }}>{title}</span>
+        <span className="text-xs font-bold uppercase tracking-widest" style={{ color: accent ?? '#7dd3fc' }}>{title}</span>
         {label && <span className="text-xs font-mono px-2 py-0.5 rounded ml-auto mr-1"
-          style={{ background:'rgba(59,130,246,0.1)', border:'1px solid rgba(59,130,246,0.2)', color:'#93c5fd' }}>{label}</span>}
-        <span className="text-slate-600 text-xs">{open?'▲':'▼'}</span>
+          style={{ background:'rgba(59,130,246,0.15)', border:'1px solid rgba(59,130,246,0.35)', color:'#93c5fd' }}>{label}</span>}
+        <span className="text-xs" style={{ color: '#475569' }}>{open?'▲':'▼'}</span>
       </button>
       {open && (
-        <div className="px-5 pb-5 border-t" style={{ borderColor:'rgba(255,255,255,0.05)' }}>
+        <div className="px-5 pb-5 border-t" style={{ borderColor:'rgba(255,255,255,0.08)' }}>
           {children}
         </div>
       )}
@@ -312,7 +320,7 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
       </div>
 
       {/* ── S1: Incident Summary ── */}
-      <Section title="Section 1 — Incident Summary" accent="#64748b">
+      <Section title="Section 1 — Incident Summary" accent="#60a5fa">
         <div className="grid grid-cols-2 gap-3 pt-4">
           {[
             ['Date & Time',         formatTs(entry.reportTriggeredAt)],
@@ -325,15 +333,15 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
             ['Total Messages',      `${msgs.length} (${userMsgs.length} reporter, ${otherMsgs.length} reported party)`],
           ].map(([label, value]) => (
             <div key={label} className="rounded-lg px-3 py-2.5" style={CARD_IN}>
-              <p className="text-xs mb-1" style={{ color:'#475569' }}>{label}</p>
-              <p className="text-xs font-semibold" style={{ color:'#e2e8f0' }}>{value}</p>
+              <p className="text-xs mb-1" style={{ color:'#64748b' }}>{label}</p>
+              <p className="text-xs font-semibold" style={{ color:'#f1f5f9' }}>{value}</p>
             </div>
           ))}
         </div>
       </Section>
 
       {/* ── S2: Account & Identity ── */}
-      <Section title="Section 2 — Account & Identity" accent="#64748b">
+      <Section title="Section 2 — Account & Identity" accent="#a78bfa">
         <div className="pt-4 space-y-4">
           <div className="grid grid-cols-2 gap-3">
             {[
@@ -353,7 +361,7 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
 
           {/* Conversation statistics */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color:'#334155' }}>Conversation Statistics</p>
+            <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color:'#94a3b8' }}>Conversation Statistics</p>
             <div className="grid grid-cols-3 gap-3">
               {[
                 ['Reporter messages', userMsgs.length],
@@ -365,7 +373,7 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg px-3 py-2.5" style={CARD_IN}>
                   <p className="text-xs mb-1" style={{ color:'#475569' }}>{label}</p>
-                  <p className="text-xs font-bold font-mono" style={{ color:'#e2e8f0' }}>{value}</p>
+                  <p className="text-xs font-bold font-mono" style={{ color:'#f1f5f9' }}>{value}</p>
                 </div>
               ))}
             </div>
@@ -373,7 +381,7 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
 
           {/* Identity contradictions */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color:'#334155' }}>Identity Contradictions</p>
+            <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color:'#94a3b8' }}>Identity Contradictions</p>
             {(entry.identityContradictions?.length ?? 0) === 0 ? (
               <div className="rounded-lg px-3 py-2.5 flex items-center gap-2" style={CARD_IN}>
                 <StatusChip status="CLEAR" />
@@ -395,7 +403,7 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
       </Section>
 
       {/* ── S3: Behavioural Evidence ── */}
-      <Section title="Section 3 — Behavioural Evidence" accent="#64748b">
+      <Section title="Section 3 — Behavioural Evidence" accent="#f87171">
         <div className="space-y-4 pt-4">
           {/* Detection flags row */}
           <div className="grid grid-cols-3 gap-3">
@@ -420,7 +428,7 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
           {/* Dimension breakdown */}
           <div className="space-y-3">
             {DIM_META.map(({ key, label, weight }) => {
-              const score = Math.min(Math.round(dims[key] ?? 0), 100)
+              const score = Math.min(Math.round(dimScore(dims[key])), 100)
               const dc = scoreColor(score)
               let explanation = ''
               try { explanation = getDimensionExplanation(key, score, entry.flaggedMessages??[], entry.identityContradictions??[]) } catch {}
@@ -440,7 +448,7 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
                         style={{ width:`${score}%`, background:dc, boxShadow: score>40?`0 0 10px ${dc}55`:'none' }}/>
                     </div>
                     {explanation && (
-                      <p className="text-xs mt-3 leading-relaxed" style={{ color:'#64748b' }}>{explanation}</p>
+                      <p className="text-xs mt-3 leading-relaxed" style={{ color:'#94a3b8' }}>{explanation}</p>
                     )}
                     {flagged.length > 0 && (
                       <div className="mt-3 space-y-1.5">
@@ -463,12 +471,12 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
       </Section>
 
       {/* ── S4: Full Transcript ── */}
-      <Section title={`Section 4 — Full Transcript · ${msgs.length} messages`} accent="#64748b" defaultOpen={false}>
+      <Section title={`Section 4 — Full Transcript · ${msgs.length} messages`} accent="#34d399" defaultOpen={false}>
         <Transcript messages={msgs} flaggedMessages={entry.flaggedMessages} />
       </Section>
 
       {/* ── S5: Risk Timeline ── */}
-      <Section title="Section 5 — Risk Timeline" accent="#64748b">
+      <Section title="Section 5 — Risk Timeline" accent="#fb923c">
         <div className="pt-4 space-y-2">
           {timelineEvents.length === 0 ? (
             <p className="text-xs" style={{ color:'#475569' }}>No timeline events available.</p>
@@ -491,7 +499,7 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
 
       {/* ── S6: Recommended Actions ── */}
       {actions.length > 0 && (
-        <Section title="Section 6 — Recommended Actions" accent="#64748b">
+        <Section title="Section 6 — Recommended Actions" accent="#facc15">
           <div className="space-y-3 pt-4">
             {actions.map((action, i) => (
               <div key={i} className="rounded-lg px-4 py-3 space-y-1"
@@ -511,7 +519,7 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
       )}
 
       {/* ── S7: Reporter's Context ── */}
-      <Section title="Section 7 — Reporter's Context" accent="#64748b"
+      <Section title="Section 7 — Reporter's Context" accent="#e879f9"
         label={entry.userAnnotations ? 'Provided' : 'Not provided'}>
         <div className="pt-2">
           {entry.userAnnotations
