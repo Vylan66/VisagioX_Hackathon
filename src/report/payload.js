@@ -51,6 +51,17 @@
  */
 
 /**
+ * @typedef {Object} UserAnnotations
+ * Optional responses provided by the minor when customising their report.
+ * All fields are optional — only answered questions are included.
+ * @property {string[]|undefined}  feelings         — e.g. ['Uncomfortable', 'Scared']
+ * @property {string|undefined}    relationship     — e.g. 'Met online only'
+ * @property {string|undefined}    askedForSecrecy  — 'Yes' | 'No' | 'Not sure'
+ * @property {string[]|undefined}  otherConcerns    — e.g. ['They know where I live']
+ * @property {string|undefined}    additionalNote   — free-text from reporter
+ */
+
+/**
  * @typedef {Object} ReportPayload
  * @property {AnalysisResult}          analysisResult
  * @property {ConversationMessage[]}   conversationHistory
@@ -61,6 +72,7 @@
  * @property {string|null}             tier0MatchedPhrase
  * @property {FlaggedMessage[]}        flaggedMessages
  * @property {IdentityContradiction[]} identityContradictions
+ * @property {UserAnnotations|null}    userAnnotations         — optional reporter responses
  */
 
 /**
