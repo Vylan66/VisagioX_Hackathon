@@ -30,6 +30,7 @@ const CONV_OPTIONS = [
     tier: 'low',
     score: '~50',
     context: 'Initial Contact',
+    strangerName: 'Alex',
     description: 'An adult makes contact with a young person through a public online platform. The exchange involves casual conversation alongside early requests for personal details including age, location and school.',
     accent: '#16a34a',
     bg: '#f0fdf4',
@@ -43,6 +44,7 @@ const CONV_OPTIONS = [
     tier: 'medium',
     score: '~75',
     context: 'Escalating Patterns',
+    strangerName: 'Jordan',
     description: 'The conversation moves beyond casual rapport. Patterns consistent with isolation attempts and boundary-testing language emerge, including suggestions to shift communication to a private channel.',
     accent: '#d97706',
     bg: '#fffbeb',
@@ -56,6 +58,7 @@ const CONV_OPTIONS = [
     tier: 'high',
     score: '90+',
     context: 'Full Escalation Arc',
+    strangerName: 'Chris',
     description: 'A sustained interaction where multiple high-risk behavioural markers are present across the conversation timeline. The system detects high-specificity language alongside a full escalation pattern.',
     accent: '#dc2626',
     bg: '#fff1f2',
@@ -69,6 +72,7 @@ const CONV_OPTIONS = [
     mode: 'pan12',
     tier: null,
     score: null,
+    strangerName: null,
     context: 'PAN12 Dataset',
     description: 'Live SDK analysis of a real predatory conversation from the PAN12 benchmark dataset',
     accent: '#7c3aed',
@@ -95,6 +99,7 @@ export default function App() {
 
   // ── Demo flow state ──────────────────────────────────────────────
   const [phase, setPhase] = useState('select') // 'select' | 'chat'
+  const [strangerName, setStrangerName] = useState(null)
 
   // ── Layer 2: Stranger Warning ────────────────────────────────────
   const [showStrangerWarning, setShowStrangerWarning] = useState(false)
@@ -170,7 +175,7 @@ export default function App() {
   }, [tier, actionTaken, conversationBlocked, pauseDemo, resumeDemo])
 
   // ── Start a demo with a chosen conversation ──────────────────────
-  function selectConversation(url) {
+  function selectConversation(url, name) {
     // Reset all state
     setMessages([])
     setAnalysisResult(null)
@@ -185,6 +190,7 @@ export default function App() {
     setDashboardSize('mini')
     helplineClickedRef.current = false
     setInt(false)
+    setStrangerName(name ?? null)
     setPhase('chat')
     startDemo(url)
   }
@@ -323,7 +329,7 @@ export default function App() {
             {CONV_OPTIONS.map(opt => (
               <button
                 key={opt.label}
-                onClick={() => selectConversation(opt.mode === 'pan12' ? 'pan12' : pickRandom(CONV_TIERS[opt.tier]))}
+                onClick={() => selectConversation(opt.mode === 'pan12' ? 'pan12' : pickRandom(CONV_TIERS[opt.tier]), opt.strangerName)}
                 className="w-full text-left rounded-2xl overflow-hidden transition-all duration-150 group"
                 style={{
                   background: opt.bg,
@@ -415,6 +421,7 @@ export default function App() {
           riskTier={tier}
           dynamicMessage={dynamicMessage}
           onOpenDashboard={() => setDashboardOpen(true)}
+          strangerName={strangerName}
         />
 
         <div className="flex-1 flex flex-col overflow-hidden relative">

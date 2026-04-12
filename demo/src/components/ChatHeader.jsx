@@ -136,7 +136,7 @@ function NotifCard({ heading, body, onOpen, onDismiss }) {
   )
 }
 
-export default function ChatHeader({ riskTier = 'normal', dynamicMessage, onOpenDashboard }) {
+export default function ChatHeader({ riskTier = 'normal', dynamicMessage, onOpenDashboard, strangerName }) {
   const [notifDismissed, setNotifDismissed] = useState(false)
   const prevTierRef = useRef('normal')
   const TIER_RANK = { normal: 0, warning: 1, elevated: 2, critical: 3 }
@@ -165,7 +165,7 @@ export default function ChatHeader({ riskTier = 'normal', dynamicMessage, onOpen
           <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-400 border-2 border-white rounded-full" />
         </div>
         <div>
-          <p className="text-sm font-semibold text-gray-900 leading-tight">Online Stranger</p>
+          <p className="text-sm font-semibold text-gray-900 leading-tight">{strangerName ?? 'Online Stranger'}</p>
           <p className="text-xs text-gray-400">Unknown contact</p>
         </div>
       </div>
