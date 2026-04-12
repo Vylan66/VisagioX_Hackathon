@@ -152,7 +152,12 @@ function ReportSection({ reportPayload }) {
     if (!reportPayload) { setState('idle'); return }
     setState('loading')
     generateReport(reportPayload)
-      .then(r => { r.downloadPDF(); setState('emailStep') })
+      .then(r => {
+        r.downloadPDF()
+        // Auto-open email app after a short delay so the download starts first
+        setTimeout(() => { window.location.href = MAILTO_HREF }, 800)
+        setState('emailStep')
+      })
       .catch(() => setState('error'))
   }, [reportPayload])
   if (!reportPayload || state === 'idle') return null
@@ -176,14 +181,14 @@ function ReportSection({ reportPayload }) {
         </div>
         <div>
           <p className="text-sm font-semibold text-slate-800">Report saved to your device</p>
-          <p className="text-xs text-slate-500 mt-1 leading-relaxed">Open your email app, attach the file, and send it to a parent or trusted adult.</p>
+          <p className="text-xs text-slate-500 mt-1 leading-relaxed">Your email app has opened — attach the report file and send it to a parent or trusted adult.</p>
         </div>
       </div>
       <a href={MAILTO_HREF} className="block w-full text-center text-sm font-medium rounded-lg px-4 py-2 transition-colors"
         style={{ background: '#0ea5e9', color: 'white' }}
         onMouseEnter={e => e.currentTarget.style.background = '#0284c7'}
         onMouseLeave={e => e.currentTarget.style.background = '#0ea5e9'}>
-        Open email app
+        Open email app again
       </a>
     </div>
   )
@@ -492,7 +497,7 @@ function PanelHeader({ heading, body, onClose, onStartDrag, onResetPos, onBack, 
   )
 }
 
-export default function Dashboard({ result, size, actionTaken, onClose, onGenerateReport, onHelplineClick, reportPayload }) {
+export default function Dashboard({ result, size, actionTaken, onClose, onGenerateReport, onHelplineClick, reportPayload, conversationHistory }) {
   const [panelView, setPanelView] = useState('actions')
   const [annotations, setAnnotations] = useState(null)
   const [platformId, setPlatformId] = useState(null)
@@ -524,13 +529,14 @@ export default function Dashboard({ result, size, actionTaken, onClose, onGenera
 
   function handlePlatformSend() {
     if (!result) return
+    const history = conversationHistory ?? []
     const payload = {
       analysisResult: result,
-      conversationHistory: [],
+      conversationHistory: history,
       reportedParty: { displayName: 'Unknown', username: 'unknown', profileUrl: null, statedAge: null, statedLocation: null, profilePhotoPresent: false },
       platform: 'Seraph Demo Platform',
       reportTriggeredAt: Date.now(),
-      conversationStartedAt: Date.now(),
+      conversationStartedAt: history[0]?.timestamp ?? Date.now(),
       tier0MatchedPhrase: result.tier0Phrase ?? null,
       flaggedMessages: [],
       identityContradictions: [],

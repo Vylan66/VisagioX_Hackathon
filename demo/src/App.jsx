@@ -479,6 +479,7 @@ export default function App() {
           onGenerateReport={handleGenerateReport}
           onHelplineClick={handleHelplineClick}
           reportPayload={reportPayload}
+          conversationHistory={messages}
         />
       )}
     </div>
