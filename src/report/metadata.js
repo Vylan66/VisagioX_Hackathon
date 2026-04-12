@@ -38,6 +38,7 @@ export async function deriveReportMetadata(payload) {
   const flagCount = payload.flaggedMessages.length;
 
   const topDimension = Object.entries(payload.analysisResult.dimensions)
+    .map(([k, v]) => [k, typeof v === 'object' ? (v?.score ?? 0) : (v ?? 0)])
     .sort((a, b) => b[1] - a[1])[0];
 
   // >= 60 → HIGH (includes tier-0 floor), 56-59 → MEDIUM, else LOW

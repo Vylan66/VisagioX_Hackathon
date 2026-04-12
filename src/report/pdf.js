@@ -229,7 +229,8 @@ export function generateAndDownloadPDF(payload, derived, narrativeSummary) {
   addSectionHeader('Section 3: Behavioural Evidence — Four Dimension Breakdown');
 
   const dimEntries = Object.entries(payload.analysisResult.dimensions);
-  dimEntries.forEach(([key, score]) => {
+  dimEntries.forEach(([key, rawDim]) => {
+    const score = typeof rawDim === 'object' ? (rawDim?.score ?? 0) : (rawDim ?? 0);
     const tier = dimensionTier(score);
     const label = dimensionLabel(key);
     const explanation = getDimensionExplanation(key, score, payload.flaggedMessages, payload.identityContradictions);

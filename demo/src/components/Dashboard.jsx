@@ -602,7 +602,7 @@ function PanelHeader({ heading, body, onClose, onStartDrag, onResetPos, onBack, 
   )
 }
 
-export default function Dashboard({ result, size, actionTaken, onClose, onGenerateReport, onHelplineClick, reportPayload, userOpened }) {
+export default function Dashboard({ result, size, actionTaken, onClose, onGenerateReport, onHelplineClick, reportPayload, conversationHistory, userOpened }) {
   const [panelView, setPanelView] = useState('actions')
   const [annotations, setAnnotations] = useState(null)
   const [platformId, setPlatformId] = useState(null)

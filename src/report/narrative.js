@@ -183,7 +183,7 @@ function identityStabilityMedium({ durationMinutes, flagCount, platform, riskSco
 
 function mediumDefault({ durationMinutes, flagCount, platform, riskScore, topScore, dimensions }) {
   // Count how many dimensions scored above 55
-  const elevatedCount = Object.values(dimensions).filter(v => v > 55).length;
+  const elevatedCount = Object.values(dimensions).filter(v => (typeof v === 'object' ? v?.score ?? 0 : v) > 55).length;
   const multiPhrase = elevatedCount >= 2
     ? ` Signals were detected across ${elevatedCount} behavioural dimensions.`
     : '';

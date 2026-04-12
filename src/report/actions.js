@@ -38,7 +38,7 @@ export function generateRecommendedActions(riskLevel, tier0Triggered, dimensions
 
   if (riskLevel === 'MEDIUM') {
     // Check if two or more dimensions score above 70 — if so, include ACCCE with a note
-    const elevatedDimensions = Object.values(dimensions).filter(v => v > 70);
+    const elevatedDimensions = Object.values(dimensions).filter(v => (typeof v === 'object' ? v?.score ?? 0 : v) > 70);
     if (elevatedDimensions.length >= 2) {
       actions.push(acceElevated());
     }
