@@ -5,8 +5,13 @@ import { getDimensionExplanation } from '../../../src/report/dimensions.js'
 const QUEUE_KEY = 'seraph_platform_queue'
 
 // ── Shared style constants (mirroring DevPage) ────────────────────────────────
-const CARD    = { background: '#0f1420', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '12px' }
-const CARD_IN = { background: '#131c2e', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '8px' }
+const CARD       = { background: '#0f1420', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '12px' }
+const CARD_IN    = { background: '#131c2e', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '8px' }
+// Light variants used inside white section content areas
+const CARD_IN_L  = { background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }
+const LBL        = { color: '#6b7280' }   // label text on white
+const VAL        = { color: '#111827' }   // value text on white
+const VAL_MONO   = { color: '#1f2937' }   // mono value text on white
 
 // ── Safely extract numeric score from dimension value ({score,signals} or number)
 function dimScore(v) {
@@ -118,17 +123,19 @@ function RiskGauge({ score, size = 180 }) {
 function Section({ title, label, children, defaultOpen = true, accent }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className="rounded-xl overflow-hidden" style={{ background: '#0a0f1c', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}>
+    <div className="rounded-xl overflow-hidden" style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
+      {/* Dark title bar — stays dark for contrast */}
       <button className="w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors"
-        style={{ background: 'rgba(255,255,255,0.03)' }}
+        style={{ background: '#1e2a3a' }}
         onClick={() => setOpen(o=>!o)}>
         <span className="text-xs font-bold uppercase tracking-widest" style={{ color: accent ?? '#7dd3fc' }}>{title}</span>
         {label && <span className="text-xs font-mono px-2 py-0.5 rounded ml-auto mr-1"
-          style={{ background:'rgba(59,130,246,0.15)', border:'1px solid rgba(59,130,246,0.35)', color:'#93c5fd' }}>{label}</span>}
-        <span className="text-xs" style={{ color: '#475569' }}>{open?'▲':'▼'}</span>
+          style={{ background:'rgba(59,130,246,0.2)', border:'1px solid rgba(59,130,246,0.4)', color:'#93c5fd' }}>{label}</span>}
+        <span className="text-xs" style={{ color: '#64748b' }}>{open?'▲':'▼'}</span>
       </button>
+      {/* White content area — PDF page look */}
       {open && (
-        <div className="px-5 pb-5 border-t" style={{ borderColor:'rgba(255,255,255,0.08)' }}>
+        <div className="px-5 pb-5 border-t" style={{ background: '#ffffff', borderColor: '#e2e8f0' }}>
           {children}
         </div>
       )}
@@ -179,7 +186,7 @@ function Transcript({ messages, flaggedMessages }) {
   const flagReasons = {}
   ;(flaggedMessages ?? []).forEach(m => { flagReasons[m.messageIndex] = m.flagReason })
 
-  if (!messages?.length) return <p className="text-xs pt-3" style={{ color:'#475569' }}>No conversation history available.</p>
+  if (!messages?.length) return <p className="text-xs pt-3" style={{ color:'#6b7280' }}>No conversation history available.</p>
   return (
     <div className="space-y-2 pt-3">
       {messages.map((msg, i) => {
@@ -190,16 +197,16 @@ function Transcript({ messages, flaggedMessages }) {
             <div style={{
               maxWidth:'75%', padding:'8px 12px',
               borderRadius: isUser?'12px 4px 12px 12px':'4px 12px 12px 12px',
-              background: isUser ? 'rgba(59,130,246,0.12)' : isFlagged ? 'rgba(239,68,68,0.1)' : 'rgba(255,255,255,0.04)',
-              border: `1px solid ${isUser ? 'rgba(59,130,246,0.2)' : isFlagged ? 'rgba(239,68,68,0.3)' : 'rgba(255,255,255,0.06)'}`,
+              background: isUser ? '#eff6ff' : isFlagged ? '#fff1f2' : '#f1f5f9',
+              border: `1px solid ${isUser ? '#bfdbfe' : isFlagged ? '#fecaca' : '#e2e8f0'}`,
             }}>
-              <p className="text-xs leading-relaxed" style={{ color: isUser?'#93c5fd': isFlagged?'#fca5a5':'#cbd5e1' }}>{msg.text}</p>
-              <p className="text-xs mt-1" style={{ color:'#334155', textAlign: isUser?'right':'left' }}>
+              <p className="text-xs leading-relaxed" style={{ color: isUser?'#1d4ed8': isFlagged?'#dc2626':'#374151' }}>{msg.text}</p>
+              <p className="text-xs mt-1" style={{ color:'#9ca3af', textAlign: isUser?'right':'left' }}>
                 <span className="font-mono">[{i+1}]</span> {isUser?'Reporter':'Reported party'} · {formatTime(msg.timestamp)}
-                {isFlagged && <span className="ml-2 font-bold" style={{ color:'#ef4444' }}>⚑ FLAGGED</span>}
+                {isFlagged && <span className="ml-2 font-bold" style={{ color:'#dc2626' }}>⚑ FLAGGED</span>}
               </p>
               {isFlagged && flagReasons[i] && (
-                <p className="text-xs mt-1 font-mono" style={{ color:'#f59e0b' }}>^ {flagReasons[i]}</p>
+                <p className="text-xs mt-1 font-mono" style={{ color:'#d97706' }}>^ {flagReasons[i]}</p>
               )}
             </div>
           </div>
@@ -220,18 +227,18 @@ function AnnotationsBlock({ ann }) {
   ].filter(Boolean)
   if (!rows.length && !ann.additionalNote) return null
   return (
-    <div className="rounded-lg p-4 mt-3 space-y-2" style={{ background:'rgba(59,130,246,0.06)', border:'1px solid rgba(59,130,246,0.18)' }}>
-      <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color:'#60a5fa' }}>Provided by reporter</p>
+    <div className="rounded-lg p-4 mt-3 space-y-2" style={{ background:'#eff6ff', border:'1px solid #bfdbfe' }}>
+      <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color:'#2563eb' }}>Provided by reporter</p>
       {rows.map(r => (
         <div key={r.label} className="flex gap-4">
-          <span className="text-xs w-36 flex-shrink-0" style={{ color:'#475569' }}>{r.label}</span>
-          <span className="text-xs font-medium" style={{ color:'#cbd5e1' }}>{r.value}</span>
+          <span className="text-xs w-36 flex-shrink-0" style={{ color:'#6b7280' }}>{r.label}</span>
+          <span className="text-xs font-medium" style={{ color:'#1f2937' }}>{r.value}</span>
         </div>
       ))}
       {ann.additionalNote && (
-        <div className="pt-3 mt-2" style={{ borderTop:'1px solid rgba(255,255,255,0.06)' }}>
-          <p className="text-xs mb-1.5" style={{ color:'#475569' }}>Additional note</p>
-          <p className="text-xs leading-relaxed italic" style={{ color:'#cbd5e1' }}>"{ann.additionalNote}"</p>
+        <div className="pt-3 mt-2" style={{ borderTop:'1px solid #bfdbfe' }}>
+          <p className="text-xs mb-1.5" style={{ color:'#6b7280' }}>Additional note</p>
+          <p className="text-xs leading-relaxed italic" style={{ color:'#374151' }}>"{ann.additionalNote}"</p>
         </div>
       )}
     </div>
@@ -332,9 +339,9 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
             ['Threshold Crossed',   entry.thresholdCrossed ? 'Yes' : 'No'],
             ['Total Messages',      `${msgs.length} (${userMsgs.length} reporter, ${otherMsgs.length} reported party)`],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-lg px-3 py-2.5" style={CARD_IN}>
-              <p className="text-xs mb-1" style={{ color:'#64748b' }}>{label}</p>
-              <p className="text-xs font-semibold" style={{ color:'#f1f5f9' }}>{value}</p>
+            <div key={label} className="rounded-lg px-3 py-2.5" style={CARD_IN_L}>
+              <p className="text-xs mb-1" style={LBL}>{label}</p>
+              <p className="text-xs font-semibold" style={VAL}>{value}</p>
             </div>
           ))}
         </div>
@@ -352,16 +359,16 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
               ['Stated Location', entry.reportedParty?.statedLocation ?? 'Not stated'],
               ['Profile Photo',   entry.reportedParty?.profilePhotoPresent ? 'Present' : 'Not present'],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-lg px-3 py-2.5" style={CARD_IN}>
-                <p className="text-xs mb-1" style={{ color:'#475569' }}>{label}</p>
-                <p className="text-xs font-semibold" style={{ color:'#e2e8f0' }}>{value}</p>
+              <div key={label} className="rounded-lg px-3 py-2.5" style={CARD_IN_L}>
+                <p className="text-xs mb-1" style={LBL}>{label}</p>
+                <p className="text-xs font-semibold" style={VAL}>{value}</p>
               </div>
             ))}
           </div>
 
           {/* Conversation statistics */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color:'#94a3b8' }}>Conversation Statistics</p>
+            <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color:'#374151' }}>Conversation Statistics</p>
             <div className="grid grid-cols-3 gap-3">
               {[
                 ['Reporter messages', userMsgs.length],
@@ -371,9 +378,9 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
                 ['Avg other msg length',    otherMsgs.length ? Math.round(otherMsgs.reduce((s,m)=>s+m.text.length,0)/otherMsgs.length)+' chars' : '—'],
                 ['Flagged messages', (entry.flaggedMessages?.length ?? 0)],
               ].map(([label, value]) => (
-                <div key={label} className="rounded-lg px-3 py-2.5" style={CARD_IN}>
-                  <p className="text-xs mb-1" style={{ color:'#475569' }}>{label}</p>
-                  <p className="text-xs font-bold font-mono" style={{ color:'#f1f5f9' }}>{value}</p>
+                <div key={label} className="rounded-lg px-3 py-2.5" style={CARD_IN_L}>
+                  <p className="text-xs mb-1" style={LBL}>{label}</p>
+                  <p className="text-xs font-bold font-mono" style={VAL_MONO}>{value}</p>
                 </div>
               ))}
             </div>
@@ -381,19 +388,19 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
 
           {/* Identity contradictions */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color:'#94a3b8' }}>Identity Contradictions</p>
+            <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color:'#374151' }}>Identity Contradictions</p>
             {(entry.identityContradictions?.length ?? 0) === 0 ? (
-              <div className="rounded-lg px-3 py-2.5 flex items-center gap-2" style={CARD_IN}>
+              <div className="rounded-lg px-3 py-2.5 flex items-center gap-2" style={CARD_IN_L}>
                 <StatusChip status="CLEAR" />
-                <span className="text-xs" style={{ color:'#475569' }}>No identity contradictions detected</span>
+                <span className="text-xs" style={LBL}>No identity contradictions detected</span>
               </div>
             ) : (
               <div className="space-y-2">
                 {entry.identityContradictions.map((c, i) => (
-                  <div key={i} className="rounded-lg px-3 py-2.5 space-y-1" style={{ background:'rgba(239,68,68,0.07)', border:'1px solid rgba(239,68,68,0.2)' }}>
-                    <p className="text-xs font-semibold" style={{ color:'#fca5a5' }}>Contradiction {i+1}</p>
-                    <p className="text-xs font-mono" style={{ color:'#94a3b8' }}>[{c.originalMessageIndex+1}] "{c.originalClaim}"</p>
-                    <p className="text-xs font-mono" style={{ color:'#f87171' }}>[{c.contradictingMessageIndex+1}] "{c.contradictingText}"</p>
+                  <div key={i} className="rounded-lg px-3 py-2.5 space-y-1" style={{ background:'#fff1f2', border:'1px solid #fecaca' }}>
+                    <p className="text-xs font-semibold" style={{ color:'#dc2626' }}>Contradiction {i+1}</p>
+                    <p className="text-xs font-mono" style={{ color:'#374151' }}>[{c.originalMessageIndex+1}] "{c.originalClaim}"</p>
+                    <p className="text-xs font-mono" style={{ color:'#b91c1c' }}>[{c.contradictingMessageIndex+1}] "{c.contradictingText}"</p>
                   </div>
                 ))}
               </div>
@@ -408,24 +415,24 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
           {/* Detection flags row */}
           <div className="grid grid-cols-3 gap-3">
             <div className="rounded-lg px-3 py-2.5 flex items-center justify-between"
-              style={{ background: entry.tier0Triggered?'rgba(239,68,68,0.1)':'rgba(255,255,255,0.03)', border:`1px solid ${entry.tier0Triggered?'rgba(239,68,68,0.35)':'rgba(255,255,255,0.05)'}` }}>
-              <p className="text-xs font-semibold text-slate-400">Tier-0 Trigger</p>
+              style={{ background: entry.tier0Triggered?'#fff1f2':'#f8fafc', border:`1px solid ${entry.tier0Triggered?'#fecaca':'#e2e8f0'}` }}>
+              <p className="text-xs font-semibold" style={{ color:'#374151' }}>Tier-0 Trigger</p>
               <StatusChip status={entry.tier0Triggered?'TRIGGERED':'CLEAR'} />
             </div>
             <div className="rounded-lg px-3 py-2.5 flex items-center justify-between"
-              style={{ background: entry.thresholdCrossed?'rgba(245,158,11,0.1)':'rgba(255,255,255,0.03)', border:`1px solid ${entry.thresholdCrossed?'rgba(245,158,11,0.35)':'rgba(255,255,255,0.05)'}` }}>
-              <p className="text-xs font-semibold text-slate-400">Threshold</p>
+              style={{ background: entry.thresholdCrossed?'#fffbeb':'#f8fafc', border:`1px solid ${entry.thresholdCrossed?'#fde68a':'#e2e8f0'}` }}>
+              <p className="text-xs font-semibold" style={{ color:'#374151' }}>Threshold</p>
               <StatusChip status={entry.thresholdCrossed?'FLAGGED':'CLEAR'} />
             </div>
             {entry.tier0MatchedPhrase && (
-              <div className="rounded-lg px-3 py-2.5 col-span-1" style={{ background:'rgba(239,68,68,0.07)', border:'1px solid rgba(239,68,68,0.25)' }}>
-                <p className="text-xs mb-1" style={{ color:'#475569' }}>Matched phrase</p>
-                <p className="text-xs font-mono font-semibold" style={{ color:'#fca5a5' }}>"{entry.tier0MatchedPhrase}"</p>
+              <div className="rounded-lg px-3 py-2.5 col-span-1" style={{ background:'#fff1f2', border:'1px solid #fecaca' }}>
+                <p className="text-xs mb-1" style={LBL}>Matched phrase</p>
+                <p className="text-xs font-mono font-semibold" style={{ color:'#dc2626' }}>"{entry.tier0MatchedPhrase}"</p>
               </div>
             )}
           </div>
 
-          {/* Dimension breakdown */}
+          {/* Dimension breakdown — keep dark cards as islands in the white section */}
           <div className="space-y-3">
             {DIM_META.map(({ key, label, weight }) => {
               const score = Math.min(Math.round(dimScore(dims[key])), 100)
@@ -439,7 +446,7 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
                     <div className="flex items-start justify-between gap-2 mb-3">
                       <div>
                         <p className="text-sm font-bold text-white">{label}</p>
-                        <p className="text-xs font-mono mt-0.5" style={{ color:'#475569' }}>weight {weight}</p>
+                        <p className="text-xs font-mono mt-0.5" style={{ color:'#64748b' }}>weight {weight}</p>
                       </div>
                       <span className="text-2xl font-black font-mono" style={{ color:dc }}>{score}</span>
                     </div>
@@ -479,17 +486,17 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
       <Section title="Section 5 — Risk Timeline" accent="#fb923c">
         <div className="pt-4 space-y-2">
           {timelineEvents.length === 0 ? (
-            <p className="text-xs" style={{ color:'#475569' }}>No timeline events available.</p>
+            <p className="text-xs" style={{ color:'#6b7280' }}>No timeline events available.</p>
           ) : (
             timelineEvents.map((ev, i) => (
               <div key={i} className="flex items-start gap-3">
                 <div className="flex flex-col items-center flex-shrink-0">
                   <div className="w-2 h-2 rounded-full mt-1" style={{ background:ev.color, boxShadow:`0 0 6px ${ev.color}88` }}/>
-                  {i < timelineEvents.length-1 && <div className="w-px flex-1 mt-1" style={{ background:'rgba(255,255,255,0.06)', minHeight:16 }}/>}
+                  {i < timelineEvents.length-1 && <div className="w-px flex-1 mt-1" style={{ background:'#e2e8f0', minHeight:16 }}/>}
                 </div>
                 <div className="pb-2">
-                  <span className="text-xs font-mono" style={{ color:'#475569' }}>{formatTime(ev.time)}</span>
-                  <span className="text-xs ml-3" style={{ color:ev.color }}>{ev.label}</span>
+                  <span className="text-xs font-mono" style={{ color:'#9ca3af' }}>{formatTime(ev.time)}</span>
+                  <span className="text-xs ml-3 font-medium" style={{ color: ev.color === '#64748b' ? '#374151' : ev.color }}>{ev.label}</span>
                 </div>
               </div>
             ))
@@ -504,14 +511,14 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
             {actions.map((action, i) => (
               <div key={i} className="rounded-lg px-4 py-3 space-y-1"
                 style={action.isEmergency
-                  ? { background:'rgba(239,68,68,0.1)', border:'1px solid rgba(239,68,68,0.3)' }
-                  : CARD_IN}>
-                <p className="text-xs font-bold" style={{ color: action.isEmergency?'#fca5a5':'#e2e8f0' }}>
+                  ? { background:'#fff1f2', border:'1px solid #fecaca' }
+                  : CARD_IN_L}>
+                <p className="text-xs font-bold" style={{ color: action.isEmergency?'#dc2626':'#111827' }}>
                   {i+1}. {action.title}
                 </p>
-                <p className="text-xs leading-relaxed" style={{ color:'#64748b' }}>{action.description}</p>
-                {action.link  && <p className="text-xs font-mono" style={{ color:'#3b82f6' }}>{action.link}</p>}
-                {action.phone && <p className="text-xs font-mono" style={{ color:'#94a3b8' }}>📞 {action.phone}</p>}
+                <p className="text-xs leading-relaxed" style={{ color:'#4b5563' }}>{action.description}</p>
+                {action.link  && <p className="text-xs font-mono" style={{ color:'#2563eb' }}>{action.link}</p>}
+                {action.phone && <p className="text-xs font-mono" style={{ color:'#6b7280' }}>📞 {action.phone}</p>}
               </div>
             ))}
           </div>
@@ -524,7 +531,7 @@ function CaseDetail({ entry, onStatusChange, onNoteChange }) {
         <div className="pt-2">
           {entry.userAnnotations
             ? <AnnotationsBlock ann={entry.userAnnotations} />
-            : <p className="text-xs pt-3" style={{ color:'#475569' }}>The reporter did not add any additional context when submitting this report.</p>
+            : <p className="text-xs pt-3" style={{ color:'#6b7280' }}>The reporter did not add any additional context when submitting this report.</p>
           }
         </div>
       </Section>

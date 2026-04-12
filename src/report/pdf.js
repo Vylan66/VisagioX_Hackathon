@@ -28,7 +28,10 @@ const LINE_HEIGHT   = 5.5;
  * @returns {void}  Triggers a browser download.
  */
 export function generateAndDownloadPDF(payload, derived, narrativeSummary) {
-  // jsPDF loaded from CDN onto window.jspdf
+  // jsPDF loaded from CDN onto window.jspdf — guard against CDN load failure
+  if (!window.jspdf) {
+    throw new Error('jsPDF not loaded — ensure the CDN script tag is present in index.html and not blocked by an ad-blocker or CSP.');
+  }
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4', putOnlyUsedFonts: true });
 

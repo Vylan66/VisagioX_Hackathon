@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback } from 'react'
 import { generateReport } from '../../../src/report/index.js'
 import { reportToPlatform } from '../../../src/report/platform.js'
 import ReportBuilder from './ReportBuilder.jsx'
+import { deriveFlaggedMessages } from '../utils/deriveFlaggedMessages.js'
 
 const HELPLINE_URL = 'https://www.kidshelpline.com.au/get-help/webchat-counselling'
 const ESAFETY_URL  = 'https://www.esafety.gov.au/report'
@@ -187,8 +188,9 @@ function ReportSection({ reportPayload }) {
     </div>
   )
   if (state === 'error') return (
-    <div className="rounded-xl px-4 py-3 text-center" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-      <p className="text-sm text-slate-500">Something went wrong. Please try again.</p>
+    <div className="rounded-xl px-4 py-3 text-center" style={{ background: '#fff7ed', border: '1px solid #fed7aa' }}>
+      <p className="text-sm font-semibold" style={{ color: '#9a3412' }}>Unable to generate PDF</p>
+      <p className="text-xs mt-1" style={{ color: '#c2410c' }}>Check your internet connection — the PDF tool requires a network resource to load.</p>
     </div>
   )
   return (
@@ -611,7 +613,7 @@ export default function Dashboard({ result, size, actionTaken, onClose, onGenera
       reportTriggeredAt: Date.now(),
       conversationStartedAt: history[0]?.timestamp ?? Date.now(),
       tier0MatchedPhrase: result.tier0Phrase ?? null,
-      flaggedMessages: [],
+      flaggedMessages: deriveFlaggedMessages(history),
       identityContradictions: [],
       userAnnotations: annotations,
     }
