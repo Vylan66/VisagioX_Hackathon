@@ -9,7 +9,12 @@ import { DIMENSION_WEIGHTS, TIER0_FLOOR } from './config.js';
  *
  * @typedef {{
  *   riskScore: number,
- *   dimensions: { interactionArc: number, humanAuthenticity: number, reciprocityIndex: number, identityStability: number },
+ *   dimensions: {
+ *     interactionArc: DimensionResult,
+ *     humanAuthenticity: DimensionResult,
+ *     reciprocityIndex: DimensionResult,
+ *     identityStability: DimensionResult,
+ *   },
  *   tier0Triggered: boolean,
  *   thresholdCrossed: boolean
  * }} AnalysisResult
@@ -55,10 +60,10 @@ export function aggregate(dimensionResults, tier0Result, calibratedThreshold, sl
   return {
     riskScore: roundedScore,
     dimensions: {
-      interactionArc: Math.round(scores.interactionArc),
-      humanAuthenticity: Math.round(scores.humanAuthenticity),
-      reciprocityIndex: Math.round(scores.reciprocityIndex),
-      identityStability: Math.round(scores.identityStability),
+      interactionArc: { score: Math.round(scores.interactionArc), signals: dimensionResults.interactionArc.signals ?? [] },
+      humanAuthenticity: { score: Math.round(scores.humanAuthenticity), signals: dimensionResults.humanAuthenticity.signals ?? [] },
+      reciprocityIndex: { score: Math.round(scores.reciprocityIndex), signals: dimensionResults.reciprocityIndex.signals ?? [] },
+      identityStability: { score: Math.round(scores.identityStability), signals: dimensionResults.identityStability.signals ?? [] },
     },
     tier0Triggered: tier0Result.triggered,
     tier0Phrase: tier0Result.matchedPhrase ?? undefined,

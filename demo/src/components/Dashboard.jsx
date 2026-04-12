@@ -12,11 +12,29 @@ const MAILTO_HREF  = [
   '%20Could%20you%20please%20read%20it%20when%20you%20get%20a%20chance%3F%0A%0AThank%20you',
 ].join('')
 
+// ── Safely extract score from dimension value (handles both number and {score,signals} formats)
+function dimScore(v) {
+  if (!v) return 0
+  if (typeof v === 'object') return v.score ?? 0
+  return v
+}
+
+// ── Safely extract { score, signals } from dimension value
+function dim(result, key) {
+  const d = result?.dimensions?.[key]
+  if (!d) return { score: 0, signals: [] }
+  if (typeof d === 'object') return { score: d.score ?? 0, signals: d.signals ?? [] }
+  return { score: d, signals: [] }
+}
+
 // ── Dynamic message based on what was actually detected ───────────────────────
 function getDynamicMessage(result) {
   if (!result) return null
-  const dims = result.dimensions ?? {}
-  const top  = Object.entries(dims).sort((a, b) => b[1] - a[1])[0] ?? [null, 0]
+  const rawDims = result.dimensions ?? {}
+  // Normalise to numbers for comparison
+  const top = Object.entries(rawDims)
+    .map(([k, v]) => [k, dimScore(v)])
+    .sort((a, b) => b[1] - a[1])[0] ?? [null, 0]
   const [topDim, topScore] = top
 
   if (result.tier0Triggered) return {
@@ -89,6 +107,52 @@ function ReportSection({ reportPayload }) {
         onMouseLeave={e => e.currentTarget.style.background = '#0ea5e9'}>
         Open email app
       </a>
+    </div>
+  )
+}
+
+// ── AI Likelihood panel — shown when humanAuthenticity score is elevated ───────
+// Note: this only fires when the stranger's messages show bot-like patterns
+// (uniform sentence length, no self-corrections, high TTR, ML classifier signal).
+// Real human predators score low here — that is expected behaviour, not a bug.
+function AILikelihoodPanel({ authDim, compact = false }) {
+  const score = authDim?.score ?? 0
+  if (score < 40) return null
+
+  const label = score >= 70
+    ? 'High likelihood — AI-generated behaviour'
+    : 'Possible AI behaviour detected'
+  const bgColor = score >= 70 ? 'bg-purple-50 border-purple-200' : 'bg-indigo-50 border-indigo-200'
+  const textColor = score >= 70 ? 'text-purple-700' : 'text-indigo-700'
+  const subColor = score >= 70 ? 'text-purple-500' : 'text-indigo-400'
+  const badgeColor = score >= 70 ? 'bg-purple-100 text-purple-700' : 'bg-indigo-100 text-indigo-600'
+
+  if (compact) {
+    return (
+      <div className={`rounded-lg border px-3 py-2 ${bgColor}`}>
+        <div className="flex items-center justify-between mb-1">
+          <p className={`text-xs font-semibold ${textColor}`}>Stranger may be an AI</p>
+          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${badgeColor}`}>{score}%</span>
+        </div>
+        <p className={`text-xs ${subColor}`}>{label}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className={`rounded-xl border p-4 ${bgColor}`}>
+      <div className="flex items-center justify-between mb-2">
+        <p className={`text-sm font-semibold ${textColor}`}>Stranger may be an AI</p>
+        <span className={`text-sm font-bold px-3 py-1 rounded-full ${badgeColor}`}>{score}% certainty</span>
+      </div>
+      <p className={`text-xs ${subColor} mb-3`}>{label}</p>
+      {authDim.signals && authDim.signals.length > 0 && (
+        <ul className="space-y-1">
+          {authDim.signals.map((s, i) => (
+            <li key={i} className={`text-xs pl-2 border-l-2 border-purple-200 ${subColor}`}>{s}</li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -302,6 +366,7 @@ function MiniPanel({ result, onClose, onGenerateReport, onHelplineClick, reportP
   const msg = getDynamicMessage(result)
   const heading = msg?.heading ?? 'A quick note'
   const body    = msg?.body    ?? 'We noticed something in this conversation worth keeping in mind.'
+  const authDim = dim(result, 'humanAuthenticity')
 
   return (
     <DraggablePanel defaultWidth={300}>
@@ -309,6 +374,7 @@ function MiniPanel({ result, onClose, onGenerateReport, onHelplineClick, reportP
         <div className="flex flex-col bg-white" style={{ borderRadius: 16 }}>
           <PanelHeader heading={heading} body={body} onClose={onClose} onStartDrag={startDrag} onResetPos={resetPos} />
           <div className="p-4 space-y-3" style={{ overflowY: 'auto' }}>
+            <AILikelihoodPanel authDim={authDim} compact />
             <PrimaryAction onHelplineClick={onHelplineClick} compact />
             <AllOptions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact />
             <ReportSection reportPayload={reportPayload} />
@@ -324,6 +390,7 @@ function PartialPanel({ result, onClose, onGenerateReport, onHelplineClick, repo
   const msg = getDynamicMessage(result)
   const heading = msg?.heading ?? 'We noticed something'
   const body    = msg?.body    ?? "This conversation has some patterns that suggest it's worth talking to someone you trust."
+  const authDim = dim(result, 'humanAuthenticity')
 
   return (
     <DraggablePanel defaultWidth={380}>
@@ -331,6 +398,7 @@ function PartialPanel({ result, onClose, onGenerateReport, onHelplineClick, repo
         <div className="flex flex-col bg-white" style={{ borderRadius: 16 }}>
           <PanelHeader heading={heading} body={body} onClose={onClose} onStartDrag={startDrag} onResetPos={resetPos} />
           <div className="p-5 space-y-4" style={{ overflowY: 'auto' }}>
+            <AILikelihoodPanel authDim={authDim} compact={false} />
             <PrimaryAction onHelplineClick={onHelplineClick} compact />
             <AllOptions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact={false} />
             <ReportSection reportPayload={reportPayload} />

@@ -312,7 +312,12 @@ export default function DevPage() {
   }
 
   const score = result?.riskScore ?? 0
-  const dims = result?.dimensions ?? {}
+  // Normalise dimension values — SDK returns { score, signals } objects
+  const dims = Object.fromEntries(
+    Object.entries(result?.dimensions ?? {}).map(([k, v]) => [
+      k, typeof v === 'object' ? (v?.score ?? 0) : (v ?? 0),
+    ])
+  )
   const hasData = conversation.length > 0
 
   const annotated = extractDemoSignals(conversation)

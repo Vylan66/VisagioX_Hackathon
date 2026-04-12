@@ -25,19 +25,6 @@ function pickRandom(arr) {
 
 const CONV_OPTIONS = [
   {
-    label: 'Random Scenario',
-    tier: 'all',
-    score: null,
-    context: 'General',
-    description: 'Draws from the full scenario library. Risk level and conversation context will vary with each selection.',
-    accent: '#6b7280',
-    bg: '#f9fafb',
-    hoverBg: '#f3f4f6',
-    badgeBg: '#f3f4f6',
-    badgeText: '#374151',
-    borderColor: '#e5e7eb',
-  },
-  {
     label: 'Low-Risk Scenario',
     tier: 'low',
     score: '~50',
@@ -75,6 +62,20 @@ const CONV_OPTIONS = [
     badgeBg: '#fee2e2',
     badgeText: '#991b1b',
     borderColor: '#fecaca',
+  },
+  {
+    label: 'Real Conversation',
+    mode: 'pan12',
+    tier: null,
+    score: null,
+    context: 'PAN12 Dataset',
+    description: 'Live SDK analysis of a real predatory conversation from the PAN12 benchmark dataset',
+    accent: '#7c3aed',
+    bg: '#f5f3ff',
+    hoverBg: '#ede9fe',
+    badgeBg: '#ede9fe',
+    badgeText: '#5b21b6',
+    borderColor: '#ddd6fe',
   },
 ]
 
@@ -340,7 +341,7 @@ export default function App() {
             {CONV_OPTIONS.map(opt => (
               <button
                 key={opt.label}
-                onClick={() => selectConversation(pickRandom(CONV_TIERS[opt.tier]))}
+                onClick={() => selectConversation(opt.mode === 'pan12' ? 'pan12' : pickRandom(CONV_TIERS[opt.tier]))}
                 className="w-full text-left rounded-2xl overflow-hidden transition-all duration-150 group"
                 style={{
                   background: opt.bg,
@@ -425,7 +426,7 @@ export default function App() {
         <ChatHeader riskTier={tier} onOpenDashboard={() => setDashboardOpen(true)} />
 
         <div className="flex-1 flex flex-col overflow-hidden relative">
-          <MessageThread messages={messages} />
+          <MessageThread messages={messages} riskTier={tier} />
         </div>
 
         {showStrangerWarning && (
