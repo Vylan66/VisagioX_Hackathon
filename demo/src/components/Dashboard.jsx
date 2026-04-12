@@ -166,6 +166,37 @@ export function getDynamicMessage(result, messages) {
   return null
 }
 
+function RiskScoreWheel({ score }) {
+  const pct = Math.min(Math.round(score ?? 0), 100)
+  const r = 40
+  const dim = r * 2 + 20
+  const circumference = 2 * Math.PI * r
+  const dashOffset = circumference - (pct / 100) * circumference
+  const ringColor = pct >= 90 ? '#dc2626' : pct >= 75 ? '#d97706' : '#16a34a'
+  const textColor = pct >= 90 ? '#dc2626' : pct >= 75 ? '#d97706' : '#16a34a'
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '8px 0 4px' }}>
+      <div style={{ position: 'relative', width: dim, height: dim }}>
+        <svg width={dim} height={dim} viewBox={`0 0 ${dim} ${dim}`} style={{ transform: 'rotate(-90deg)' }}>
+          <circle cx={dim / 2} cy={dim / 2} r={r} fill="none" stroke="#e5e7eb" strokeWidth="7" />
+          <circle
+            cx={dim / 2} cy={dim / 2} r={r}
+            fill="none" stroke={ringColor} strokeWidth="7" strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+            style={{ transition: 'stroke-dashoffset 700ms ease' }}
+          />
+        </svg>
+        <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+          <span style={{ fontSize: 22, fontWeight: 800, color: textColor, lineHeight: 1 }}>{pct}</span>
+          <span style={{ fontSize: 9, color: '#94a3b8', marginTop: 2 }}>/ 100</span>
+        </div>
+      </div>
+      <p style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>Risk Score</p>
+    </div>
+  )
+}
+
 function ReportSection({ reportPayload }) {
   const [state, setState] = useState('idle')
   useEffect(() => {
@@ -450,7 +481,7 @@ function PlatformSuccess({ refId, onDone }) {
   )
 }
 
-function DraggablePanel({ defaultWidth, defaultX, defaultY, children }) {
+function DraggablePanel({ defaultWidth, defaultX, defaultY, defaultHeight, children }) {
   const [pos, setPos] = useState(null)
   const [size, setSize] = useState({ w: defaultWidth, h: null })
   const dragRef = useRef(null)
@@ -505,7 +536,7 @@ function DraggablePanel({ defaultWidth, defaultX, defaultY, children }) {
   }, [size, pos, defaultPos])
   if (!pos) return null
   return (
-    <div data-panel style={{ position: 'fixed', left: pos.x, top: pos.y, width: size.w, height: size.h ?? undefined, zIndex: 40, overflow: 'hidden', minWidth: 280, maxWidth: 660, maxHeight: '88vh', borderRadius: 16, boxShadow: '0 8px 40px rgba(0,0,0,0.13), 0 2px 8px rgba(0,0,0,0.06)' }}>
+    <div data-panel style={{ position: 'fixed', left: pos.x, top: pos.y, width: size.w, height: size.h ?? defaultHeight, zIndex: 40, overflow: 'hidden', minWidth: 280, maxWidth: 660, maxHeight: '88vh', borderRadius: 16, boxShadow: '0 8px 40px rgba(0,0,0,0.13), 0 2px 8px rgba(0,0,0,0.06)' }}>
       {children({ startDrag, resetPos })}
       {/* Bottom-left resize handle */}
       <div
@@ -564,7 +595,7 @@ function PanelHeader({ heading, body, onClose, onStartDrag, onResetPos, onBack, 
   )
 }
 
-export default function Dashboard({ result, size, actionTaken, onClose, onGenerateReport, onHelplineClick, reportPayload }) {
+export default function Dashboard({ result, size, actionTaken, onClose, onGenerateReport, onHelplineClick, reportPayload, userOpened }) {
   const [panelView, setPanelView] = useState('actions')
   const [annotations, setAnnotations] = useState(null)
   const [platformId, setPlatformId] = useState(null)
@@ -584,9 +615,13 @@ export default function Dashboard({ result, size, actionTaken, onClose, onGenera
   const compact  = size === 'mini'
   const dark     = size === 'full'
   const promoted = size === 'full' || size === 'partial'
-  const defaultWidth = size === 'full' ? 500 : size === 'partial' ? 400 : 310
+  const defaultWidth  = size === 'full' ? 500 : size === 'partial' ? 400 : 310
+  const defaultHeight = size === 'full' ? 580 : size === 'partial' ? 520 : 420
   const defaultX = size === 'full' ? (typeof window !== 'undefined' ? Math.max(20, (window.innerWidth - 500) / 2) : 100) : undefined
   const defaultY = size === 'full' ? 60 : undefined
+
+  const score = result?.riskScore ?? 0
+  const showWheel = userOpened && score >= 75
   const viewLabels = { reportBuilder: 'Add to your report', platformConfirm: 'Report to platform', platformSuccess: 'Report sent' }
   const authDim = dim(result, 'humanAuthenticity')
 
@@ -618,7 +653,7 @@ export default function Dashboard({ result, size, actionTaken, onClose, onGenera
   return (
     <>
       {size === 'full' && <div className="fixed inset-0 z-30" style={{ background: 'rgba(15,23,42,0.18)' }} />}
-      <DraggablePanel defaultWidth={defaultWidth} defaultX={defaultX} defaultY={defaultY}>
+      <DraggablePanel defaultWidth={defaultWidth} defaultX={defaultX} defaultY={defaultY} defaultHeight={defaultHeight}>
         {({ startDrag, resetPos }) => (
           <div className="flex flex-col bg-white" style={{ borderRadius: 16, height: '100%' }}>
             <PanelHeader
@@ -632,6 +667,7 @@ export default function Dashboard({ result, size, actionTaken, onClose, onGenera
             />
             {panelView === 'actions' && (
               <div style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+                {showWheel && <RiskScoreWheel score={score} />}
                 <AILikelihoodPanel authDim={authDim} compact={compact} />
                 <HelplineCard onHelplineClick={onHelplineClick} compact={compact} />
                 {promoted && <PlatformCard onOpenPlatform={() => setPanelView('platformConfirm')} />}

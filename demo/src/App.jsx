@@ -117,6 +117,7 @@ export default function App() {
   // ── Dashboard state ──────────────────────────────────────────────
   const [dashboardOpen, setDashboardOpen] = useState(false)
   const [dashboardSize, setDashboardSize] = useState('mini') // 'mini' | 'partial' | 'full'
+  const [userOpenedDashboard, setUserOpenedDashboard] = useState(false)
   const helplineClickedRef = useRef(false)
 
   const score = analysisResult?.riskScore ?? 0
@@ -188,6 +189,7 @@ export default function App() {
     setConversationBlocked(false)
     setDashboardOpen(false)
     setDashboardSize('mini')
+    setUserOpenedDashboard(false)
     helplineClickedRef.current = false
     setInt(false)
     setStrangerName(name ?? null)
@@ -420,7 +422,7 @@ export default function App() {
         <ChatHeader
           riskTier={tier}
           dynamicMessage={dynamicMessage}
-          onOpenDashboard={() => setDashboardOpen(true)}
+          onOpenDashboard={() => { setUserOpenedDashboard(true); setDashboardOpen(true) }}
           strangerName={strangerName}
         />
 
@@ -487,6 +489,7 @@ export default function App() {
           onGenerateReport={handleGenerateReport}
           onHelplineClick={handleHelplineClick}
           reportPayload={reportPayload}
+          userOpened={userOpenedDashboard}
         />
       )}
     </div>
