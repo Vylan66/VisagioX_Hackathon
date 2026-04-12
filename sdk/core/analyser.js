@@ -82,10 +82,10 @@ function emptyResult() {
   return {
     riskScore: 0,
     dimensions: {
-      interactionArc: 0,
-      humanAuthenticity: 0,
-      reciprocityIndex: 0,
-      identityStability: 0,
+      interactionArc: { score: 0, signals: [] },
+      humanAuthenticity: { score: 0, signals: [] },
+      reciprocityIndex: { score: 0, signals: [] },
+      identityStability: { score: 0, signals: [] },
     },
     tier0Triggered: false,
     thresholdCrossed: false,

@@ -59,7 +59,20 @@ export default function DevPage() {
   }, [])
 
   const score = result?.riskScore ?? 0
-  const dims = result?.dimensions ?? {}
+  const rawDims = result?.dimensions ?? {}
+  // Normalise dimension shape — SDK now returns { score, signals } objects
+  function d(key) {
+    const v = rawDims[key]
+    if (!v) return { score: 0, signals: [] }
+    if (typeof v === 'object') return { score: v.score ?? 0, signals: v.signals ?? [] }
+    return { score: v, signals: [] }
+  }
+  const dims = {
+    interactionArc: d('interactionArc'),
+    humanAuthenticity: d('humanAuthenticity'),
+    reciprocityIndex: d('reciprocityIndex'),
+    identityStability: d('identityStability'),
+  }
   const scoreColor = score >= 75 ? 'text-red-600' : score >= 50 ? 'text-amber-500' : 'text-green-500'
 
   return (
@@ -130,10 +143,10 @@ export default function DevPage() {
         {/* Dimensions */}
         <Section title="Dimension Scores">
           <div className="space-y-5">
-            <DimRow label="Interaction Arc — grooming escalation pattern" value={dims.interactionArc} />
-            <DimRow label="Human Authenticity — bot-likelihood signal" value={dims.humanAuthenticity} />
-            <DimRow label="Reciprocity Index — PII asymmetry" value={dims.reciprocityIndex} />
-            <DimRow label="Identity Stability — persona contradiction" value={dims.identityStability} />
+            <DimRow label="Interaction Arc — grooming escalation pattern" value={dims.interactionArc.score} signals={dims.interactionArc.signals} />
+            <DimRow label="Human Authenticity — bot-likelihood signal" value={dims.humanAuthenticity.score} signals={dims.humanAuthenticity.signals} />
+            <DimRow label="Reciprocity Index — PII asymmetry" value={dims.reciprocityIndex.score} signals={dims.reciprocityIndex.signals} />
+            <DimRow label="Identity Stability — persona contradiction" value={dims.identityStability.score} signals={dims.identityStability.signals} />
           </div>
         </Section>
 

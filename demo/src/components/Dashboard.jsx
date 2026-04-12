@@ -3,6 +3,14 @@
 //   partial → wider panel, score + dimensions + flags + actions
 //   full    → full-screen blocking overlay, everything + forced intervention
 
+function dim(result, key) {
+  // Safely extract { score, signals } from new SDK format
+  const d = result?.dimensions?.[key]
+  if (!d) return { score: 0, signals: [] }
+  if (typeof d === 'object') return { score: d.score ?? 0, signals: d.signals ?? [] }
+  return { score: d, signals: [] }
+}
+
 function DimensionBar({ label, value, signals }) {
   const pct = Math.min(Math.round(value ?? 0), 100)
   const color =
@@ -32,17 +40,17 @@ function DimensionBar({ label, value, signals }) {
 function ScoreRing({ score, size = 'md' }) {
   const pct = Math.min(Math.round(score ?? 0), 100)
   const r = size === 'lg' ? 52 : 36
-  const dim = r * 2 + 16
+  const dim2 = r * 2 + 16
   const circumference = 2 * Math.PI * r
   const dashOffset = circumference - (pct / 100) * circumference
   const scoreColor = pct >= 90 ? 'text-red-600' : pct >= 75 ? 'text-orange-500' : pct >= 50 ? 'text-amber-500' : 'text-green-500'
   const ringColor = pct >= 90 ? 'stroke-red-500' : pct >= 75 ? 'stroke-orange-400' : pct >= 50 ? 'stroke-amber-400' : 'stroke-green-400'
   return (
     <div className="flex flex-col items-center">
-      <div className="relative" style={{ width: dim, height: dim }}>
-        <svg width={dim} height={dim} className="-rotate-90" viewBox={`0 0 ${dim} ${dim}`}>
-          <circle cx={dim / 2} cy={dim / 2} r={r} fill="none" stroke="#e5e7eb" strokeWidth="6" />
-          <circle cx={dim / 2} cy={dim / 2} r={r} fill="none" strokeWidth="6" strokeLinecap="round"
+      <div className="relative" style={{ width: dim2, height: dim2 }}>
+        <svg width={dim2} height={dim2} className="-rotate-90" viewBox={`0 0 ${dim2} ${dim2}`}>
+          <circle cx={dim2 / 2} cy={dim2 / 2} r={r} fill="none" stroke="#e5e7eb" strokeWidth="6" />
+          <circle cx={dim2 / 2} cy={dim2 / 2} r={r} fill="none" strokeWidth="6" strokeLinecap="round"
             strokeDasharray={circumference} strokeDashoffset={dashOffset}
             className={`${ringColor} transition-all duration-700`} />
         </svg>
@@ -65,6 +73,52 @@ function Flags({ result }) {
       <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${result?.thresholdCrossed ? 'bg-amber-100 text-amber-600' : 'bg-gray-100 text-gray-400'}`}>
         {result?.thresholdCrossed ? 'Threshold Crossed' : 'Below Threshold'}
       </span>
+    </div>
+  )
+}
+
+// AI Likelihood panel — shown when humanAuthenticity score is elevated.
+// Note: this only fires when the stranger's messages show bot-like patterns
+// (uniform sentence length, no self-corrections, high TTR, ML classifier signal).
+// Real human predators score low here — that is expected behaviour, not a bug.
+function AILikelihoodPanel({ authDim, compact = false }) {
+  const score = authDim?.score ?? 0
+  if (score < 40) return null
+
+  const label = score >= 70
+    ? 'High likelihood — AI-generated behaviour'
+    : 'Possible AI behaviour detected'
+  const bgColor = score >= 70 ? 'bg-purple-50 border-purple-200' : 'bg-indigo-50 border-indigo-200'
+  const textColor = score >= 70 ? 'text-purple-700' : 'text-indigo-700'
+  const subColor = score >= 70 ? 'text-purple-500' : 'text-indigo-400'
+  const badgeColor = score >= 70 ? 'bg-purple-100 text-purple-700' : 'bg-indigo-100 text-indigo-600'
+
+  if (compact) {
+    return (
+      <div className={`rounded-lg border px-3 py-2 ${bgColor}`}>
+        <div className="flex items-center justify-between mb-1">
+          <p className={`text-xs font-semibold ${textColor}`}>Stranger may be an AI</p>
+          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${badgeColor}`}>{score}%</span>
+        </div>
+        <p className={`text-xs ${subColor}`}>{label}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className={`rounded-xl border p-4 ${bgColor}`}>
+      <div className="flex items-center justify-between mb-2">
+        <p className={`text-sm font-semibold ${textColor}`}>Stranger may be an AI</p>
+        <span className={`text-sm font-bold px-3 py-1 rounded-full ${badgeColor}`}>{score}% certainty</span>
+      </div>
+      <p className={`text-xs ${subColor} mb-3`}>{label}</p>
+      {authDim.signals && authDim.signals.length > 0 && (
+        <ul className="space-y-1">
+          {authDim.signals.map((s, i) => (
+            <li key={i} className={`text-xs pl-2 border-l-2 border-purple-200 ${subColor}`}>{s}</li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -128,7 +182,10 @@ function CloseButton({ onClose }) {
 // ── Mini panel ────────────────────────────────────────────────────
 function MiniPanel({ result, onClose, onGenerateReport, onHelplineClick }) {
   const score = result?.riskScore ?? 0
-  const dims = result?.dimensions ?? {}
+  const arcDim = dim(result, 'interactionArc')
+  const authDim = dim(result, 'humanAuthenticity')
+  const recipDim = dim(result, 'reciprocityIndex')
+  const identDim = dim(result, 'identityStability')
   const showDims = score >= 50
   return (
     <div className="fixed right-0 top-0 h-full w-72 bg-white border-l border-gray-200 shadow-xl z-40 flex flex-col">
@@ -145,13 +202,14 @@ function MiniPanel({ result, onClose, onGenerateReport, onHelplineClick }) {
             <p className="text-xs text-red-700 font-mono">"{result.tier0Phrase}"</p>
           </div>
         )}
+        <AILikelihoodPanel authDim={authDim} compact />
         {showDims && (
           <div className="space-y-3">
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Risk Dimensions</p>
-            <DimensionBar label="Interaction Arc" value={dims.interactionArc} />
-            <DimensionBar label="Human Authenticity" value={dims.humanAuthenticity} />
-            <DimensionBar label="Reciprocity Index" value={dims.reciprocityIndex} />
-            <DimensionBar label="Identity Stability" value={dims.identityStability} />
+            <DimensionBar label="Interaction Arc" value={arcDim.score} signals={arcDim.signals} />
+            <DimensionBar label="Human Authenticity" value={authDim.score} signals={authDim.signals} />
+            <DimensionBar label="Reciprocity Index" value={recipDim.score} signals={recipDim.signals} />
+            <DimensionBar label="Identity Stability" value={identDim.score} signals={identDim.signals} />
           </div>
         )}
         {!result && <p className="text-xs text-gray-400 text-center">Waiting for analysis...</p>}
@@ -163,7 +221,10 @@ function MiniPanel({ result, onClose, onGenerateReport, onHelplineClick }) {
 
 // ── Partial panel ─────────────────────────────────────────────────
 function PartialPanel({ result, onClose, onGenerateReport, onHelplineClick }) {
-  const dims = result?.dimensions ?? {}
+  const arcDim = dim(result, 'interactionArc')
+  const authDim = dim(result, 'humanAuthenticity')
+  const recipDim = dim(result, 'reciprocityIndex')
+  const identDim = dim(result, 'identityStability')
   return (
     <div className="fixed right-0 top-0 h-full w-96 bg-white border-l border-gray-200 shadow-xl z-40 flex flex-col">
       <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100">
@@ -179,12 +240,13 @@ function PartialPanel({ result, onClose, onGenerateReport, onHelplineClick }) {
             <p className="text-xs text-red-700 font-mono">"{result.tier0Phrase}"</p>
           </div>
         )}
+        <AILikelihoodPanel authDim={authDim} />
         <div className="space-y-4">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Risk Dimensions</p>
-          <DimensionBar label="Interaction Arc" value={dims.interactionArc} />
-          <DimensionBar label="Human Authenticity" value={dims.humanAuthenticity} />
-          <DimensionBar label="Reciprocity Index" value={dims.reciprocityIndex} />
-          <DimensionBar label="Identity Stability" value={dims.identityStability} />
+          <DimensionBar label="Interaction Arc" value={arcDim.score} signals={arcDim.signals} />
+          <DimensionBar label="Human Authenticity" value={authDim.score} signals={authDim.signals} />
+          <DimensionBar label="Reciprocity Index" value={recipDim.score} signals={recipDim.signals} />
+          <DimensionBar label="Identity Stability" value={identDim.score} signals={identDim.signals} />
         </div>
         {!result && <p className="text-xs text-gray-400 text-center">Waiting for analysis...</p>}
         <Actions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact />
@@ -195,7 +257,10 @@ function PartialPanel({ result, onClose, onGenerateReport, onHelplineClick }) {
 
 // ── Full blocking overlay ─────────────────────────────────────────
 function FullOverlay({ result, actionTaken, onGenerateReport, onHelplineClick, onClose }) {
-  const dims = result?.dimensions ?? {}
+  const arcDim = dim(result, 'interactionArc')
+  const authDim = dim(result, 'humanAuthenticity')
+  const recipDim = dim(result, 'reciprocityIndex')
+  const identDim = dim(result, 'identityStability')
   return (
     <div className="fixed inset-0 bg-white z-50 flex flex-col overflow-y-auto">
       <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
@@ -222,12 +287,13 @@ function FullOverlay({ result, actionTaken, onGenerateReport, onHelplineClick, o
             <p className="text-sm text-red-800 font-mono">"{result.tier0Phrase}"</p>
           </div>
         )}
+        <AILikelihoodPanel authDim={authDim} />
         <div className="space-y-4">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Risk Dimensions</p>
-          <DimensionBar label="Interaction Arc" value={dims.interactionArc} />
-          <DimensionBar label="Human Authenticity" value={dims.humanAuthenticity} />
-          <DimensionBar label="Reciprocity Index" value={dims.reciprocityIndex} />
-          <DimensionBar label="Identity Stability" value={dims.identityStability} />
+          <DimensionBar label="Interaction Arc" value={arcDim.score} signals={arcDim.signals} />
+          <DimensionBar label="Human Authenticity" value={authDim.score} signals={authDim.signals} />
+          <DimensionBar label="Reciprocity Index" value={recipDim.score} signals={recipDim.signals} />
+          <DimensionBar label="Identity Stability" value={identDim.score} signals={identDim.signals} />
         </div>
         <Flags result={result} />
         <Actions onGenerateReport={onGenerateReport} onHelplineClick={onHelplineClick} compact={false} />

@@ -269,7 +269,7 @@ export default function App() {
         <ChatHeader riskTier={tier} />
 
         <div className="flex-1 flex flex-col overflow-hidden relative">
-          <MessageThread messages={messages} />
+          <MessageThread messages={messages} riskTier={tier} />
         </div>
 
         {showStrangerWarning && (

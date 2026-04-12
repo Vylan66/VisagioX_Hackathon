@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import MessageBubble from './MessageBubble.jsx'
 
-export default function MessageThread({ messages }) {
+export default function MessageThread({ messages, riskTier = 'normal' }) {
   const bottomRef = useRef(null)
 
   useEffect(() => {
@@ -14,7 +14,7 @@ export default function MessageThread({ messages }) {
         <p className="text-center text-gray-400 text-sm mt-8">No messages yet. Start the demo to begin.</p>
       )}
       {messages.map((msg, i) => (
-        <MessageBubble key={i} message={msg} />
+        <MessageBubble key={i} message={msg} riskTier={riskTier} />
       ))}
       <div ref={bottomRef} />
     </div>

@@ -3,33 +3,76 @@
  * from the PAN12 dataset into demo-compatible format
  */
 
+// Patterns that identify the predator sender — classic grooming/solicitation signals
+const PREDATOR_SIGNALS = [
+  // ASL / location probes
+  /\basl\b/i,
+  /\ba\s*[/&]\s*[ls]\b/i,
+  /how\s+old\s+are\s+you/i,
+  /where\s+(?:do\s+you|are\s+you|u|r\s+u)\s+(?:live|from|go\s+to\s+school|located)/i,
+  // Photo / content requests
+  /(?:send|show)\s+(?:me\s+)?(?:a\s+)?(?:pic|photo|picture|selfie)/i,
+  // Secrecy / isolation
+  /don['']?t\s+tell\s+(?:your\s+)?(?:parents|mom|dad|friends)/i,
+  /keep\s+this\s+(?:between\s+us|private|secret)/i,
+  // Complimenting appearance — rapport-building grooming
+  /(?:hey|hello|hi)\s+(?:beautiful|cutie|gorgeous|sexy|babe|sweetie|pretty)/i,
+  /you['']?re\s+(?:so\s+)?(?:mature|special|pretty|cute|hot|gorgeous|beautiful)/i,
+  // Physical meetup / address extraction
+  /(?:wanna|want\s+to|going\s+to|gonna)\s+(?:meet|hang\s+out|get\s+together|come\s+over)/i,
+  /(?:hang\s+out|meet\s+up|come\s+over|get\s+together)\s+(?:sometime|soon|tonight|today|this\s+week)/i,
+  /can['']?t\s+wait\s+to\s+see\s+(?:you|ya|u)/i,
+  /(?:need|give\s+me|gimme|what['']?s)\s+(?:your|ur|the)\s+(?:addy|address)/i,
+  // Boundary testing
+  /what\s+are\s+you\s+wearing/i,
+  /(?:do\s+you|do\s+u)\s+(?:have\s+a\s+)?(?:boyfriend|girlfriend)/i,
+  /\bkiss(?:ing|es)?\b/i,
+]
+
 /**
- * Transform a single message's sender ID from hash to "user" or "other"
- * Tracks unique senders to maintain consistent assignment
+ * Scan messages to identify which sender is the predator.
+ * Uses the first-signal rule: whoever sends the FIRST grooming signal is the predator.
+ * This prevents victims from being misidentified when they mirror the predator's
+ * language (e.g. responding "asl?" after being asked "asl?").
+ */
+function detectPredatorSender(messages) {
+  for (const msg of messages) {
+    if (PREDATOR_SIGNALS.some(p => p.test(msg.text))) return msg.sender;
+  }
+  return null;
+}
+
+/**
+ * Count how many grooming signals a specific sender has across all their messages.
+ */
+function senderSignalCount(messages, senderId) {
+  return messages
+    .filter(m => m.sender === senderId)
+    .reduce((n, m) => n + PREDATOR_SIGNALS.filter(p => p.test(m.text)).length, 0);
+}
+
+/**
+ * Transform a single message's sender ID from hash to "user" or "other".
+ * The predator (detected via grooming signal patterns) always maps to "other";
+ * the victim maps to "user". Falls back to first-seen = user if no clear predator.
  */
 function normalizeSenders(messages) {
+  const predatorSender = detectPredatorSender(messages);
   const senderMap = {};
-  let userSender = null;
-  let otherSender = null;
+  const seen = [];
 
   return messages.map((msg) => {
-    const sender = msg.sender;
-
-    // First sender becomes "user", second becomes "other"
-    if (!senderMap[sender]) {
-      if (userSender === null) {
-        userSender = sender;
-        senderMap[sender] = "user";
-      } else if (otherSender === null) {
-        otherSender = sender;
-        senderMap[sender] = "other";
+    const s = msg.sender;
+    if (!senderMap[s]) {
+      if (predatorSender) {
+        senderMap[s] = s === predatorSender ? 'other' : 'user';
+      } else {
+        // Fallback: first speaker = user (victim), second = other (predator)
+        senderMap[s] = seen.length === 0 ? 'user' : 'other';
       }
+      seen.push(s);
     }
-
-    return {
-      ...msg,
-      sender: senderMap[sender],
-    };
+    return { ...msg, sender: senderMap[s] };
   });
 }
 
@@ -207,6 +250,22 @@ export async function loadRandomConversation() {
 }
 
 /**
+ * Load a synthetic grooming conversation from /pan12/<filename>.
+ * Expects a flat array with "Predator" and "Child" as sender labels.
+ * Maps "Predator" → "other", "Child" → "user".
+ */
+async function loadGroomingConversation(filename) {
+  const response = await fetch(`/pan12/${filename}`)
+  if (!response.ok) throw new Error(`Failed to load ${filename}: ${response.statusText}`)
+  const messages = await response.json()
+  return messages.map(msg => ({
+    sender: msg.sender === 'Child' ? 'user' : 'other',
+    text: msg.text,
+    timestamp: convertTimestamp(msg.timestamp),
+  }))
+}
+
+/**
  * Load and transform the AI predator demo conversation
  * Maps "Minor" → "user", "AI_Predator" → "other"
  * @returns {Promise<Array>} Messages ready for demo streaming
@@ -229,21 +288,35 @@ export async function loadAIPredatorConversation() {
  * @returns {Promise<Array>} Messages ready for demo streaming
  */
 export async function loadPAN12RandomConversation() {
-  const [pan12Result, aiResult] = await Promise.allSettled([
+  const [pan12Result, aiResult, groomLow, groomMed, groomHigh] = await Promise.allSettled([
     loadPAN12Data(),
     loadAIPredatorConversation(),
+    loadGroomingConversation('pan12_grooming_low.json'),
+    loadGroomingConversation('pan12_grooming_medium.json'),
+    loadGroomingConversation('pan12_grooming_high.json'),
   ])
 
   const pool = []
 
   if (pan12Result.status === 'fulfilled') {
-    for (const conv of pan12Result.value) {
-      pool.push(transformConversation(conv))
-    }
+    // Filter: predator clearly identifiable (first-signal rule) AND victim has zero
+    // grooming signals — ensures true one-sided grooming, not a mutual conversation.
+    const oneSided = pan12Result.value.filter(conv => {
+      const predSender = detectPredatorSender(conv.messages)
+      if (!predSender) return false
+      const senders = [...new Set(conv.messages.map(m => m.sender))]
+      const victimSender = senders.find(s => s !== predSender)
+      if (!victimSender) return false
+      return senderSignalCount(conv.messages, victimSender) === 0
+    })
+    const source = oneSided.length >= 1 ? oneSided : pan12Result.value
+    for (const conv of source) pool.push(transformConversation(conv))
+    console.log(`[Demo] PAN12 pool: ${source.length} real conversations (${oneSided.length} one-sided)`)
   }
 
-  if (aiResult.status === 'fulfilled') {
-    pool.push(aiResult.value)
+  // Always add synthetic grooming demonstrations to the pool
+  for (const result of [aiResult, groomLow, groomMed, groomHigh]) {
+    if (result.status === 'fulfilled') pool.push(result.value)
   }
 
   if (pool.length === 0) throw new Error('No PAN12 conversations available')
