@@ -425,7 +425,7 @@ export default function App() {
         />
 
         <div className="flex-1 flex flex-col overflow-hidden relative">
-          <MessageThread messages={messages} riskTier={tier} />
+          <MessageThread messages={messages} riskTier={tier} strangerName={strangerName} />
         </div>
 
         {showStrangerWarning && (
