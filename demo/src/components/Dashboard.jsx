@@ -29,6 +29,7 @@ function dim(result, key) {
   return { score: d, signals: [] }
 }
 
+
 function extractConversationContext(messages) {
   if (!messages?.length) return {}
   const other = messages.filter(m => m.sender === 'other').map(m => m.text.toLowerCase())
@@ -451,7 +452,9 @@ function PlatformSuccess({ refId, onDone }) {
 
 function DraggablePanel({ defaultWidth, defaultX, defaultY, children }) {
   const [pos, setPos] = useState(null)
+  const [size, setSize] = useState({ w: defaultWidth, h: null })
   const dragRef = useRef(null)
+  const resizeRef = useRef(null)
   const defaultPos = useCallback(() => ({
     x: defaultX ?? window.innerWidth - defaultWidth - 20,
     y: defaultY ?? 80,
@@ -471,10 +474,51 @@ function DraggablePanel({ defaultWidth, defaultX, defaultY, children }) {
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mouseup', onUp)
   }, [pos, defaultPos])
+  const startResize = useCallback((e) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    e.stopPropagation()
+    const startX = e.clientX
+    const startY = e.clientY
+    const startW = size.w
+    const el = e.currentTarget.closest('[data-panel]')
+    const startH = el ? el.offsetHeight : (size.h ?? 500)
+    resizeRef.current = true
+    const onMove = (mv) => {
+      if (!resizeRef.current) return
+      const dw = startX - mv.clientX  // dragging left increases width
+      const dh = mv.clientY - startY
+      setSize({
+        w: Math.max(280, Math.min(660, startW + dw)),
+        h: Math.max(200, Math.min(window.innerHeight - 80, startH + dh)),
+      })
+    }
+    const onUp = () => { resizeRef.current = false; window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp) }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+  }, [size])
   if (!pos) return null
   return (
-    <div style={{ position: 'fixed', left: pos.x, top: pos.y, width: defaultWidth, zIndex: 40, resize: 'both', overflow: 'hidden', minWidth: 280, maxWidth: 660, maxHeight: '88vh', borderRadius: 16, boxShadow: '0 8px 40px rgba(0,0,0,0.13), 0 2px 8px rgba(0,0,0,0.06)' }}>
+    <div data-panel style={{ position: 'fixed', left: pos.x, top: pos.y, width: size.w, height: size.h ?? undefined, zIndex: 40, overflow: 'hidden', minWidth: 280, maxWidth: 660, maxHeight: '88vh', borderRadius: 16, boxShadow: '0 8px 40px rgba(0,0,0,0.13), 0 2px 8px rgba(0,0,0,0.06)' }}>
       {children({ startDrag, resetPos })}
+      {/* Bottom-left resize handle */}
+      <div
+        onMouseDown={startResize}
+        title="Resize"
+        style={{
+          position: 'absolute', bottom: 0, left: 0,
+          width: 20, height: 20,
+          cursor: 'sw-resize',
+          zIndex: 10,
+          display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-start',
+          padding: '0 0 3px 3px',
+        }}
+      >
+        <svg width="10" height="10" viewBox="0 0 10 10" style={{ opacity: 0.35 }}>
+          <line x1="0" y1="10" x2="10" y2="0" stroke="#64748b" strokeWidth="1.5" strokeLinecap="round"/>
+          <line x1="0" y1="6"  x2="6"  y2="0" stroke="#64748b" strokeWidth="1.5" strokeLinecap="round"/>
+        </svg>
+      </div>
     </div>
   )
 }
